@@ -5,7 +5,7 @@
     <!-- Polar night's ground (OceanGround of PolarNightPalette in ui/theme/Color.kt): the window behind the first frame and the dark splash. -->
     <color name="aurora_ground">#FF070D12</color>
     <!-- The middle tone of the launcher icon's Snow tile (ic_launcher_background), for places that take one colour: the splash icon's disc. -->
-    <color name="ocean_ground">#FFE9EFEE</color>
+    <color name="ocean_ground">#FFE9EFF0</color>
     <!-- The splash of the light theme: Snow's ground (OceanGround of SnowPalette). -->
     <color name="daylight_ground">#FFEEF2F1</color>
     <!-- The splash of the theme that follows the phone, while the phone is light: Snow (see values-night for dark). -->
