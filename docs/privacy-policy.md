@@ -106,6 +106,6 @@ If this policy changes, the new version will be published here with a new date.
 
 ## Contact
 
-Questions about this policy or about your data? Open an issue at [github.com/Andreas-Erick/LanguageCoast/issues](https://github.com/Andreas-Erick/LanguageCoast/issues). The tracker is public, so leave out anything private.
+Questions about this policy or about your data? Open an issue at [github.com/Andreas-Erick/PolyglotForge/issues](https://github.com/Andreas-Erick/PolyglotForge/issues). The tracker is public, so leave out anything private.
 
 <!-- Owner: when a support address exists, add this to the sentence above: or by e-mail at <support e-mail> -->

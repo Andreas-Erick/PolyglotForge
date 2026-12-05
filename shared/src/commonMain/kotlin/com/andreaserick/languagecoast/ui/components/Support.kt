@@ -26,11 +26,11 @@ object Support {
     const val EMAIL = ""
 
     /** The public issue tracker. Nothing the user typed or the AI wrote may be put into a link to it. */
-    const val ISSUES_URL = "https://github.com/Andreas-Erick/LanguageCoast/issues"
+    const val ISSUES_URL = "https://github.com/Andreas-Erick/PolyglotForge/issues"
 
-    const val PRIVACY_POLICY_URL = "https://github.com/Andreas-Erick/LanguageCoast/blob/main/docs/privacy-policy.md"
+    const val PRIVACY_POLICY_URL = "https://github.com/Andreas-Erick/PolyglotForge/blob/main/docs/privacy-policy.md"
 
-    const val SOURCE_URL = "https://github.com/Andreas-Erick/LanguageCoast"
+    const val SOURCE_URL = "https://github.com/Andreas-Erick/PolyglotForge"
 }
 
 /**

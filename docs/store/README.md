@@ -6,7 +6,7 @@ The texts describe 3.1.0: the permission dialog for cloud AI providers, "Report 
 
 > **Checked against 3.5.0 on November 22, 2026.** The data safety and privacy answers cover location since 3.4.0; the store descriptions were not rewritten after 3.1.0 and don't mention what came later. What changed since 3.1.0 that a listing could show: the default look is now *Follow the sun* (five time-of-day palettes; Classic, Dark and Light remain), which can use the phone's location (see the location answers below), and every cloud provider streams its answers. The "What's new" text for 3.1.0 is kept below; a draft for the rename follows it.
 
-> **Renamed on November 29, 2026.** The app is now Polyglot Forge: each language has its own page, and cards sit in topics (the app used to say coasts and islands). It always shows the new dark look, so Follow the sun and the other looks are not offered for now. The listing texts, the review notes and the screenshots below follow the new name and look. The descriptions still don't mention what came after 3.1.0.
+> **Renamed on November 29, 2026.** The app is now Polyglot Forge: each language has its own page, and cards sit in topics (the app used to say coasts and islands). Since 5.0.0 it shows the Nordic look (Snow by day, Polar night after dark), and the theme setting is offered again. The listing texts, the review notes and the screenshots below follow the new name and look. The descriptions still don't mention what came after 3.1.0.
 
 Two placeholders appear in this file:
 
@@ -20,7 +20,7 @@ Two placeholders appear in this file:
 - `screenshots/android/`: Play Store phone screenshots. `demo-backup.json`: the demo data they show.
 - The iOS app icon is in `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset` (1024 × 1024 px).
 - Privacy policy: [docs/privacy-policy.md](../privacy-policy.md), published at
-  `https://github.com/Andreas-Erick/LanguageCoast/blob/main/docs/privacy-policy.md` and linked under Settings > About.
+  `https://github.com/Andreas-Erick/PolyglotForge/blob/main/docs/privacy-policy.md` and linked under Settings > About.
 
 ## Listing text
 
@@ -197,6 +197,14 @@ AI can make mistakes. Every card can be checked and edited, and answers to your 
 • Today's title says how many cards are waiting and about how long they take.
 ```
 
+**What's new in 5.1.0** (draft for the Google Play release notes and the GitHub Release; 238 of 500 characters):
+
+```text
+• A new icon: a longship whose sail is woven in ten panels, one for each language you set out to learn.
+• On iPhone, the icon has its own dark and tinted versions.
+• The number of cards due on a language's review button can be read again.
+```
+
 **Version 3.0 in one paragraph** (for anyone who asks what the 3.x line added):
 
 ```text
@@ -208,14 +216,14 @@ Version 3.0 gave every language a route through the levels A1, A2 and B1, showin
 | Field | Store | Value |
 |---|---|---|
 | Contact e-mail (required, shown publicly) | Google Play | `<support e-mail>` |
-| Website (optional) | Google Play | `https://github.com/Andreas-Erick/LanguageCoast` |
-| Support URL (required) | App Store | `https://github.com/Andreas-Erick/LanguageCoast/issues` for now. Apple expects this page to lead to a way to reach you, so point it at a page that shows `<support e-mail>` once the address exists. |
-| Marketing URL (optional) | App Store | `https://github.com/Andreas-Erick/LanguageCoast` |
-| Privacy policy URL | both | `https://github.com/Andreas-Erick/LanguageCoast/blob/main/docs/privacy-policy.md` |
+| Website (optional) | Google Play | `https://github.com/Andreas-Erick/PolyglotForge` |
+| Support URL (required) | App Store | `https://github.com/Andreas-Erick/PolyglotForge/issues` for now. Apple expects this page to lead to a way to reach you, so point it at a page that shows `<support e-mail>` once the address exists. |
+| Marketing URL (optional) | App Store | `https://github.com/Andreas-Erick/PolyglotForge` |
+| Privacy policy URL | both | `https://github.com/Andreas-Erick/PolyglotForge/blob/main/docs/privacy-policy.md` |
 
 ## Screenshots
 
-**Status:** the eight files in `screenshots/android/` were taken on November 29, 2026, after the rename to Polyglot Forge, in the app's dark look (the only one it offers for now). They are 1080 × 1920 px, 24-bit PNG without alpha. There are no iPhone screenshots yet.
+**Status:** the eight files in `screenshots/android/` were taken on December 5, 2026, in the Nordic look's Polar night (the look the app shows after dark), with the longship icon. They are 1080 × 1920 px, 24-bit PNG without alpha. There are no iPhone screenshots yet.
 
 **How the Android ones are made:** run `python docs/store/make_demo_backup.py --today <the emulator's date> --utc-offset <the emulator's time zone>`, restore the `demo-backup.json` it writes under Settings > Backup on an emulator with a 1080 × 1920 screen (the "pixel" device profile), and turn on the emulator's demo mode for a tidy status bar. The data is made for one day: the streak ends the day before and the session is ready, so make it again on the day the screenshots are taken.
 
@@ -228,7 +236,7 @@ Version 3.0 gave every language a route through the levels A1, A2 and B1, showin
 | `3-language.png` | A language: its level and route, the next topic to add, and its topics |
 | `4-route.png` | The route: the topics of level A1, each with how far it is |
 | `5-flip.png` | Flip mode: a flipped card with its grade buttons |
-| `6-type.png` | Type mode: a typed translation that was right |
+| `6-type.png` | Type mode: a missing accent caught as Almost |
 | `7-cards.png` | The cards of a topic about the user (My Family) |
 | `8-recap.png` | This month's recap |
 
@@ -260,7 +268,7 @@ These answers must agree with the [privacy policy](../privacy-policy.md). Change
 | Does your app collect or share any of the required user data types? | Yes |
 | Is all of the user data collected by your app encrypted in transit? | Yes. Every connection is HTTPS. |
 | Account creation (part of the form's data deletion questions) | The app has no accounts. Choose the answer that says users cannot create one. |
-| Do you provide a way for users to request that their data is deleted? | Yes. Google counts in-app features as such a way. The data is on the phone and is deleted in the app or with the app. If the form asks for a link, use the policy's deletion section: `https://github.com/Andreas-Erick/LanguageCoast/blob/main/docs/privacy-policy.md#deleting-your-data` |
+| Do you provide a way for users to request that their data is deleted? | Yes. Google counts in-app features as such a way. The data is on the phone and is deleted in the app or with the app. If the form asks for a link, use the policy's deletion section: `https://github.com/Andreas-Erick/PolyglotForge/blob/main/docs/privacy-policy.md#deleting-your-data` |
 
 Data types. "Collected" in this form means sent off the phone, to anyone. Nothing here reaches the developer.
 
@@ -445,7 +453,7 @@ Other notes
 - To withdraw the permission for a provider, remove the key under Settings > Translation.
 - The interface is in English.
 - These features exist only in the Android version and are not in this build: file backup, import and export, the home-screen widget, on-device translation, Local AI, practice sheet PDFs and reading text from a photo.
-- Privacy policy: https://github.com/Andreas-Erick/LanguageCoast/blob/main/docs/privacy-policy.md
+- Privacy policy: https://github.com/Andreas-Erick/PolyglotForge/blob/main/docs/privacy-policy.md
 ```
 
 ### EU trader status and availability
@@ -461,7 +469,7 @@ Other notes
 | Field | Value |
 |---|---|
 | Support URL | See [Contact fields](#listing-text) |
-| Privacy Policy URL | `https://github.com/Andreas-Erick/LanguageCoast/blob/main/docs/privacy-policy.md` |
+| Privacy Policy URL | `https://github.com/Andreas-Erick/PolyglotForge/blob/main/docs/privacy-policy.md` |
 | Copyright | `2026 Andreas Erick` (Apple adds the © sign) |
 | Content rights | Yes, the app shows third-party content and has the rights to it. The content is text written by the AI provider the user picked, under that provider's terms and the user's own key. The Onest and Nunito fonts and the open-source libraries are used under their licences, listed in Settings > About. dict.cc opens in Safari. |
 | Primary language | English |
@@ -486,7 +494,7 @@ Nothing below can be done from the repository. Each list is in order.
    | Work | None | In the console: Protected with Play > Play Store protection > Manage Play app signing > Change key, and provide a copy of the key. To follow Google's advice, also make a second key for uploads and keep signing the GitHub APK with the first. That needs a change to the release workflow. |
 
    Recommendation: take A unless people other than you rely on the GitHub build and must move to Play without reinstalling. With A, GitHub Releases can later offer the universal APK that the Play Console provides for download, signed with Google's key.
-7. **Upload to internal testing first.** Use the `LanguageCoast-vX.Y.Z.aab` from the GitHub Release, never a bundle built on your PC: a local bundle has version code 1, and Play accepts each version code once. Every upload needs a new tag. Install from Play on a real phone and walk through the app.
+7. **Upload to internal testing first.** Use the `PolyglotForge-vX.Y.Z.aab` from the GitHub Release, never a bundle built on your PC: a local bundle has version code 1, and Play accepts each version code once. Every upload needs a new tag. Install from Play on a real phone and walk through the app.
 8. **Run the closed test.** Google requires it for personal accounts created after November 13, 2023: at least 12 testers, opted in for 14 days without a break, at the moment you apply. A tester who opts out and back in starts again. Start early, since it sets the launch date. Agree where testers send feedback, because the form asks for it.
 9. **Apply for production access** from the console's Dashboard. The form has three parts:
 

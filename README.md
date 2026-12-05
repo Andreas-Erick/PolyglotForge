@@ -12,9 +12,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Andreas-Erick/LanguageCoast/actions/workflows/ci.yml"><img src="https://github.com/Andreas-Erick/LanguageCoast/actions/workflows/ci.yml/badge.svg?branch=main" alt="Android CI" /></a>
-  <a href="https://github.com/Andreas-Erick/LanguageCoast/actions/workflows/ios.yml"><img src="https://github.com/Andreas-Erick/LanguageCoast/actions/workflows/ios.yml/badge.svg?branch=main" alt="iOS CI" /></a>
-  <a href="https://github.com/Andreas-Erick/LanguageCoast/releases/latest"><img src="https://img.shields.io/github/v/release/Andreas-Erick/LanguageCoast" alt="Latest release" /></a>
+  <a href="https://github.com/Andreas-Erick/PolyglotForge/actions/workflows/ci.yml"><img src="https://github.com/Andreas-Erick/PolyglotForge/actions/workflows/ci.yml/badge.svg?branch=main" alt="Android CI" /></a>
+  <a href="https://github.com/Andreas-Erick/PolyglotForge/actions/workflows/ios.yml"><img src="https://github.com/Andreas-Erick/PolyglotForge/actions/workflows/ios.yml/badge.svg?branch=main" alt="iOS CI" /></a>
+  <a href="https://github.com/Andreas-Erick/PolyglotForge/releases/latest"><img src="https://img.shields.io/github/v/release/Andreas-Erick/PolyglotForge" alt="Latest release" /></a>
   <img src="https://img.shields.io/badge/Kotlin_2.4-Compose_Multiplatform-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.4 and Compose Multiplatform" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-All_Rights_Reserved-43566A" alt="License: all rights reserved" /></a>
 </p>
@@ -139,8 +139,8 @@ need macOS, Xcode and XcodeGen; the app runs on iOS 16+.
 
 ```bash
 git clone \
-  https://github.com/Andreas-Erick/LanguageCoast.git
-cd LanguageCoast
+  https://github.com/Andreas-Erick/PolyglotForge.git
+cd PolyglotForge
 ./gradlew assembleDebug
 ```
 
@@ -191,8 +191,12 @@ open iosApp.xcodeproj
   both directions, with read-aloud, word explanations and
   dict.cc lookups, *Check translation* and *Ask about this
   card*.
-- **Route:** A1 to B1 in each language, personal topics
-  from *About you*, and spoken talks.
+- **Route:** A1 to C2 in each language: starter topics
+  and personal ones from *About you* first, everyday
+  situations written by AI from B1 up, and spoken talks.
+- **Ranks:** 13 ranks from Spark (1 day) to Polyglot
+  (3 years), set by your best streak, so a rank is kept
+  when a streak breaks.
 - **Studio:** use the language, not only drill it, at any
   level from A1 to C2. *Conversation* role-plays a scene
   (a café, a doctor, a salary negotiation, your own
@@ -217,6 +221,7 @@ open iosApp.xcodeproj
   <img src="docs/screenshots/type.png" alt="Type mode with a translation checked" width="45%" />
   <img src="docs/screenshots/languages.png" alt="Languages with the streak, weekly goal and leaky words" width="45%" />
   <img src="docs/screenshots/route.png" alt="The route through level A1" width="45%" />
+  <img src="docs/screenshots/studio.png" alt="The Studio: conversation, writing, reading and practice sheets" width="45%" />
   <img src="docs/screenshots/topic-cards.png" alt="The cards of a topic" width="45%" />
   <img src="docs/screenshots/fill-gap.png" alt="Fill gap mode" width="45%" />
   <img src="docs/screenshots/search.png" alt="Search across all cards" width="45%" />
@@ -232,16 +237,18 @@ open iosApp.xcodeproj
 
 ## Look and accessibility
 
-- **Aurora** is the look: a near-black ground, rose and
-  amber accents, and frosted-glass cards.
+- **Nordic** is the look: Snow by day and Polar night
+  after dark, switching at the real sunrise and sunset (or
+  as the theme setting says), under a sky with mountain
+  ridges, a low sun or the aurora.
 - **Legacy design** (Settings › Look & feel) switches back
   to the look from before Polyglot Studio: the coast
   palettes (Follow the sun, Like the phone, Classic, Dark,
   Light), Nunito and the old corners. Screen layouts stay
   the same in both.
-- The earlier palettes' text contrast is checked by a test
-  (`SkyClockTest`). Aurora's rose text is 7.9:1 on the
-  ground and 6.9:1 on glass, but no test covers Aurora yet.
+- Text contrast is checked by a test (`SkyClockTest`):
+  Snow, Polar night and every moment of the blend between
+  them keep 4.5:1, and so do the legacy palettes.
 - Onest with tabular numbers, touch targets of 48 dp or
   more, screen-reader text tagged with its language, and
   the phone's reduced-motion setting honoured.
@@ -263,7 +270,7 @@ are set (it is skipped without them):
 `APP_STORE_CONNECT_ISSUER_ID` and `APPLE_TEAM_ID`.
 
 Each release attaches
-`LanguageCoast-vX.Y.Z-mapping.txt.gz`. To read a crash from
+`PolyglotForge-vX.Y.Z-mapping.txt.gz`. To read a crash from
 that APK, unzip it and pass it with the stack trace to R8's
 `retrace`.
 
