@@ -1,26 +1,26 @@
 {
  "format": "language-coast-backup",
  "version": 1,
- "createdAt": 1795892400000,
+ "createdAt": 1796410800000,
  "settings": {
   "nativeLanguage": "English",
   "activeCoastId": 1,
   "translationProvider": "OnDevice",
   "streakCount": 12,
-  "lastStudyDate": "2026-11-28",
+  "lastStudyDate": "2026-12-04",
   "studyDays": [
+   "2026-12-04",
+   "2026-12-03",
+   "2026-12-02",
+   "2026-12-01",
+   "2026-11-30",
+   "2026-11-29",
    "2026-11-28",
    "2026-11-27",
    "2026-11-26",
    "2026-11-25",
    "2026-11-24",
-   "2026-11-23",
-   "2026-11-22",
-   "2026-11-21",
-   "2026-11-20",
-   "2026-11-19",
-   "2026-11-18",
-   "2026-11-17"
+   "2026-11-23"
   ],
   "reminderEnabled": true,
   "reminderMinuteOfDay": 1140,
@@ -74,7 +74,7 @@
   {
    "id": 1,
    "language": "German",
-   "creationDate": 1789862400000,
+   "creationDate": 1790380800000,
    "bankOffered": 60,
    "goal": "A trip to Berlin in May",
    "region": "Germany"
@@ -82,7 +82,7 @@
   {
    "id": 2,
    "language": "Spanish",
-   "creationDate": 1792454400000,
+   "creationDate": 1792972800000,
    "bankOffered": 12,
    "goal": "Talking with Lucía's family",
    "region": "Mexico"
@@ -90,7 +90,7 @@
   {
    "id": 3,
    "language": "Italian",
-   "creationDate": 1795392000000,
+   "creationDate": 1795910400000,
    "bankOffered": 4
   }
  ],
@@ -99,152 +99,152 @@
    "id": 1,
    "coastId": 1,
    "name": "Greetings",
-   "creationDate": 1789862400000,
+   "creationDate": 1790380800000,
    "emoji": "👋",
-   "lastStudied": 1795892400000
+   "lastStudied": 1796410800000
   },
   {
    "id": 2,
    "coastId": 1,
    "name": "Getting By",
-   "creationDate": 1790208000000,
+   "creationDate": 1790726400000,
    "emoji": "🗣️",
-   "lastStudied": 1795806000000
+   "lastStudied": 1796324400000
   },
   {
    "id": 3,
    "coastId": 1,
    "name": "Small Talk",
-   "creationDate": 1790553600000,
+   "creationDate": 1791072000000,
    "emoji": "💬",
-   "lastStudied": 1795719600000
+   "lastStudied": 1796238000000
   },
   {
    "id": 4,
    "coastId": 1,
    "name": "About Me",
-   "creationDate": 1790899200000,
+   "creationDate": 1791417600000,
    "emoji": "🙋",
-   "lastStudied": 1795633200000
+   "lastStudied": 1796151600000
   },
   {
    "id": 5,
    "coastId": 1,
    "name": "Restaurant",
-   "creationDate": 1791244800000,
+   "creationDate": 1791763200000,
    "emoji": "🍽️",
-   "lastStudied": 1795028400000
+   "lastStudied": 1795633200000
   },
   {
    "id": 6,
    "coastId": 1,
    "name": "Directions",
-   "creationDate": 1791590400000,
+   "creationDate": 1792108800000,
    "emoji": "🧭",
-   "lastStudied": 1795374000000
+   "lastStudied": 1795978800000
   },
   {
    "id": 7,
    "coastId": 1,
    "name": "Shopping",
-   "creationDate": 1791936000000,
+   "creationDate": 1792454400000,
    "emoji": "🛍️",
-   "lastStudied": 1795287600000
+   "lastStudied": 1795892400000
   },
   {
    "id": 8,
    "coastId": 1,
    "name": "Time",
-   "creationDate": 1792281600000,
+   "creationDate": 1792800000000,
    "emoji": "🕰️",
-   "lastStudied": 1795201200000
+   "lastStudied": 1795806000000
   },
   {
    "id": 9,
    "coastId": 1,
    "name": "Numbers",
-   "creationDate": 1792627200000,
+   "creationDate": 1793145600000,
    "emoji": "🔢",
-   "lastStudied": 1795114800000
+   "lastStudied": 1795719600000
   },
   {
    "id": 10,
    "coastId": 1,
    "name": "Food & Drink",
-   "creationDate": 1792972800000,
+   "creationDate": 1793491200000,
    "emoji": "🥐",
-   "lastStudied": 1795028400000
+   "lastStudied": 1795633200000
   },
   {
    "id": 11,
    "coastId": 1,
    "name": "Personal Details",
-   "creationDate": 1793318400000,
+   "creationDate": 1793836800000,
    "emoji": "🪪",
-   "lastStudied": 1795374000000
+   "lastStudied": 1795978800000
   },
   {
    "id": 12,
    "coastId": 1,
    "name": "Days & Months",
-   "creationDate": 1793664000000,
+   "creationDate": 1794182400000,
    "emoji": "📆",
-   "lastStudied": 1795287600000
+   "lastStudied": 1795892400000
   },
   {
    "id": 13,
    "coastId": 1,
    "name": "Airport",
-   "creationDate": 1794009600000,
+   "creationDate": 1794528000000,
    "emoji": "✈️",
-   "lastStudied": 1795201200000
+   "lastStudied": 1795806000000
   },
   {
    "id": 14,
    "coastId": 1,
    "name": "Hotel",
-   "creationDate": 1794355200000,
+   "creationDate": 1794873600000,
    "emoji": "🏨"
   },
   {
    "id": 15,
    "coastId": 1,
    "name": "My Family",
-   "creationDate": 1794700800000,
+   "creationDate": 1795219200000,
    "emoji": "👪",
-   "lastStudied": 1795028400000
+   "lastStudied": 1795633200000
   },
   {
    "id": 16,
    "coastId": 2,
    "name": "Greetings",
-   "creationDate": 1792454400000,
+   "creationDate": 1792972800000,
    "emoji": "👋",
-   "lastStudied": 1795374000000
+   "lastStudied": 1795978800000
   },
   {
    "id": 17,
    "coastId": 2,
    "name": "Restaurant",
-   "creationDate": 1792800000000,
+   "creationDate": 1793318400000,
    "emoji": "🍽️",
-   "lastStudied": 1795287600000
+   "lastStudied": 1795892400000
   },
   {
    "id": 18,
    "coastId": 2,
    "name": "Family & People",
-   "creationDate": 1793145600000,
+   "creationDate": 1793664000000,
    "emoji": "👨‍👩‍👧",
-   "lastStudied": 1795201200000
+   "lastStudied": 1795806000000
   },
   {
    "id": 19,
    "coastId": 3,
    "name": "Greetings",
-   "creationDate": 1795392000000,
+   "creationDate": 1795910400000,
    "emoji": "👋",
-   "lastStudied": 1795374000000
+   "lastStudied": 1795978800000
   }
  ],
  "cards": [
@@ -256,8 +256,8 @@
    "alternatives": [],
    "stability": 16.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795633200000,
-   "due": 1796947200000
+   "lastReviewed": 1796151600000,
+   "due": 1797465600000
   },
   {
    "id": 2,
@@ -267,8 +267,8 @@
    "alternatives": [],
    "stability": 23.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795374000000,
-   "due": 1797292800000
+   "lastReviewed": 1795892400000,
+   "due": 1797811200000
   },
   {
    "id": 3,
@@ -278,8 +278,8 @@
    "alternatives": [],
    "stability": 30.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795114800000,
-   "due": 1797638400000
+   "lastReviewed": 1795633200000,
+   "due": 1798156800000
   },
   {
    "id": 4,
@@ -289,8 +289,8 @@
    "alternatives": [],
    "stability": 37.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795892400000,
-   "due": 1799020800000
+   "lastReviewed": 1796410800000,
+   "due": 1799539200000
   },
   {
    "id": 5,
@@ -300,8 +300,8 @@
    "alternatives": [],
    "stability": 44.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795633200000,
-   "due": 1799366400000
+   "lastReviewed": 1796151600000,
+   "due": 1799884800000
   },
   {
    "id": 6,
@@ -311,8 +311,8 @@
    "alternatives": [],
    "stability": 11.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795374000000,
-   "due": 1796256000000
+   "lastReviewed": 1795892400000,
+   "due": 1796774400000
   },
   {
    "id": 7,
@@ -322,8 +322,8 @@
    "alternatives": [],
    "stability": 18.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795114800000,
-   "due": 1796601600000
+   "lastReviewed": 1795633200000,
+   "due": 1797120000000
   },
   {
    "id": 8,
@@ -335,8 +335,8 @@
    ],
    "stability": 1.5,
    "difficulty": 7.5,
-   "lastReviewed": 1795806000000,
-   "due": 1795910400000,
+   "lastReviewed": 1796324400000,
+   "due": 1796428800000,
    "lapses": 3
   },
   {
@@ -347,8 +347,8 @@
    "alternatives": [],
    "stability": 32.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795633200000,
-   "due": 1798329600000
+   "lastReviewed": 1796151600000,
+   "due": 1798848000000
   },
   {
    "id": 10,
@@ -358,8 +358,8 @@
    "alternatives": [],
    "stability": 39.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795374000000,
-   "due": 1798675200000
+   "lastReviewed": 1795892400000,
+   "due": 1799193600000
   },
   {
    "id": 11,
@@ -369,8 +369,8 @@
    "alternatives": [],
    "stability": 46.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795114800000,
-   "due": 1799020800000
+   "lastReviewed": 1795633200000,
+   "due": 1799539200000
   },
   {
    "id": 12,
@@ -380,8 +380,8 @@
    "alternatives": [],
    "stability": 13.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795892400000,
-   "due": 1796947200000
+   "lastReviewed": 1796410800000,
+   "due": 1797465600000
   },
   {
    "id": 13,
@@ -391,8 +391,8 @@
    "alternatives": [],
    "stability": 3.0,
    "difficulty": 5.5,
-   "lastReviewed": 1795719600000,
-   "due": 1795910400000
+   "lastReviewed": 1796238000000,
+   "due": 1796428800000
   },
   {
    "id": 14,
@@ -402,8 +402,8 @@
    "alternatives": [],
    "stability": 27.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795374000000,
-   "due": 1797638400000
+   "lastReviewed": 1795892400000,
+   "due": 1798156800000
   },
   {
    "id": 15,
@@ -413,8 +413,8 @@
    "alternatives": [],
    "stability": 3.0,
    "difficulty": 5.5,
-   "lastReviewed": 1795719600000,
-   "due": 1795910400000
+   "lastReviewed": 1796238000000,
+   "due": 1796428800000
   },
   {
    "id": 16,
@@ -424,8 +424,8 @@
    "alternatives": [],
    "stability": 41.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795892400000,
-   "due": 1799366400000
+   "lastReviewed": 1796410800000,
+   "due": 1799884800000
   },
   {
    "id": 17,
@@ -435,8 +435,8 @@
    "alternatives": [],
    "stability": 48.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795633200000,
-   "due": 1799712000000
+   "lastReviewed": 1796151600000,
+   "due": 1800230400000
   },
   {
    "id": 18,
@@ -446,8 +446,8 @@
    "alternatives": [],
    "stability": 15.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795374000000,
-   "due": 1796601600000
+   "lastReviewed": 1795892400000,
+   "due": 1797120000000
   },
   {
    "id": 19,
@@ -457,8 +457,8 @@
    "alternatives": [],
    "stability": 22.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795114800000,
-   "due": 1796947200000
+   "lastReviewed": 1795633200000,
+   "due": 1797465600000
   },
   {
    "id": 20,
@@ -468,8 +468,8 @@
    "alternatives": [],
    "stability": 29.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795892400000,
-   "due": 1798329600000
+   "lastReviewed": 1796410800000,
+   "due": 1798848000000
   },
   {
    "id": 21,
@@ -479,8 +479,8 @@
    "alternatives": [],
    "stability": 36.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795633200000,
-   "due": 1798675200000
+   "lastReviewed": 1796151600000,
+   "due": 1799193600000
   },
   {
    "id": 22,
@@ -490,8 +490,8 @@
    "alternatives": [],
    "stability": 43.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795374000000,
-   "due": 1799020800000
+   "lastReviewed": 1795892400000,
+   "due": 1799539200000
   },
   {
    "id": 23,
@@ -501,8 +501,8 @@
    "alternatives": [],
    "stability": 10.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795114800000,
-   "due": 1795910400000
+   "lastReviewed": 1795633200000,
+   "due": 1796428800000
   },
   {
    "id": 24,
@@ -512,8 +512,8 @@
    "alternatives": [],
    "stability": 17.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795892400000,
-   "due": 1797292800000
+   "lastReviewed": 1796410800000,
+   "due": 1797811200000
   },
   {
    "id": 25,
@@ -525,8 +525,8 @@
    ],
    "stability": 3.0,
    "difficulty": 5.5,
-   "lastReviewed": 1795719600000,
-   "due": 1795910400000
+   "lastReviewed": 1796238000000,
+   "due": 1796428800000
   },
   {
    "id": 26,
@@ -536,8 +536,8 @@
    "alternatives": [],
    "stability": 31.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795374000000,
-   "due": 1797984000000
+   "lastReviewed": 1795892400000,
+   "due": 1798502400000
   },
   {
    "id": 27,
@@ -547,8 +547,8 @@
    "alternatives": [],
    "stability": 38.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795114800000,
-   "due": 1798329600000
+   "lastReviewed": 1795633200000,
+   "due": 1798848000000
   },
   {
    "id": 28,
@@ -558,8 +558,8 @@
    "alternatives": [],
    "stability": 45.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795892400000,
-   "due": 1799712000000
+   "lastReviewed": 1796410800000,
+   "due": 1800230400000
   },
   {
    "id": 29,
@@ -569,8 +569,8 @@
    "alternatives": [],
    "stability": 3.0,
    "difficulty": 5.5,
-   "lastReviewed": 1795719600000,
-   "due": 1795910400000
+   "lastReviewed": 1796238000000,
+   "due": 1796428800000
   },
   {
    "id": 30,
@@ -580,8 +580,8 @@
    "alternatives": [],
    "stability": 19.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795374000000,
-   "due": 1796947200000
+   "lastReviewed": 1795892400000,
+   "due": 1797465600000
   },
   {
    "id": 31,
@@ -591,8 +591,8 @@
    "alternatives": [],
    "stability": 26.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795114800000,
-   "due": 1797292800000
+   "lastReviewed": 1795633200000,
+   "due": 1797811200000
   },
   {
    "id": 32,
@@ -602,8 +602,8 @@
    "alternatives": [],
    "stability": 1.5,
    "difficulty": 7.5,
-   "lastReviewed": 1795806000000,
-   "due": 1795910400000,
+   "lastReviewed": 1796324400000,
+   "due": 1796428800000,
    "lapses": 3
   },
   {
@@ -614,8 +614,8 @@
    "alternatives": [],
    "stability": 40.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795633200000,
-   "due": 1799020800000
+   "lastReviewed": 1796151600000,
+   "due": 1799539200000
   },
   {
    "id": 34,
@@ -625,8 +625,8 @@
    "alternatives": [],
    "stability": 47.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795374000000,
-   "due": 1799366400000
+   "lastReviewed": 1795892400000,
+   "due": 1799884800000
   },
   {
    "id": 35,
@@ -636,8 +636,8 @@
    "alternatives": [],
    "stability": 14.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795114800000,
-   "due": 1796256000000
+   "lastReviewed": 1795633200000,
+   "due": 1796774400000
   },
   {
    "id": 36,
@@ -647,8 +647,8 @@
    "alternatives": [],
    "stability": 21.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795892400000,
-   "due": 1797638400000
+   "lastReviewed": 1796410800000,
+   "due": 1798156800000
   },
   {
    "id": 37,
@@ -658,8 +658,8 @@
    "alternatives": [],
    "stability": 28.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795633200000,
-   "due": 1797984000000
+   "lastReviewed": 1796151600000,
+   "due": 1798502400000
   },
   {
    "id": 38,
@@ -669,8 +669,8 @@
    "alternatives": [],
    "stability": 35.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795374000000,
-   "due": 1798329600000
+   "lastReviewed": 1795892400000,
+   "due": 1798848000000
   },
   {
    "id": 39,
@@ -680,8 +680,8 @@
    "alternatives": [],
    "stability": 42.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795114800000,
-   "due": 1798675200000
+   "lastReviewed": 1795633200000,
+   "due": 1799193600000
   },
   {
    "id": 40,
@@ -691,8 +691,8 @@
    "alternatives": [],
    "stability": 9.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795892400000,
-   "due": 1796601600000
+   "lastReviewed": 1796410800000,
+   "due": 1797120000000
   },
   {
    "id": 41,
@@ -702,8 +702,8 @@
    "alternatives": [],
    "stability": 16.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795633200000,
-   "due": 1796947200000
+   "lastReviewed": 1796151600000,
+   "due": 1797465600000
   },
   {
    "id": 42,
@@ -713,8 +713,8 @@
    "alternatives": [],
    "stability": 23.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795374000000,
-   "due": 1797292800000
+   "lastReviewed": 1795892400000,
+   "due": 1797811200000
   },
   {
    "id": 43,
@@ -724,8 +724,8 @@
    "alternatives": [],
    "stability": 30.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795114800000,
-   "due": 1797638400000
+   "lastReviewed": 1795633200000,
+   "due": 1798156800000
   },
   {
    "id": 44,
@@ -735,8 +735,8 @@
    "alternatives": [],
    "stability": 37.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795892400000,
-   "due": 1799020800000
+   "lastReviewed": 1796410800000,
+   "due": 1799539200000
   },
   {
    "id": 45,
@@ -746,8 +746,8 @@
    "alternatives": [],
    "stability": 44.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795633200000,
-   "due": 1799366400000
+   "lastReviewed": 1796151600000,
+   "due": 1799884800000
   },
   {
    "id": 46,
@@ -757,8 +757,8 @@
    "alternatives": [],
    "stability": 11.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795374000000,
-   "due": 1796256000000
+   "lastReviewed": 1795892400000,
+   "due": 1796774400000
   },
   {
    "id": 47,
@@ -768,8 +768,8 @@
    "alternatives": [],
    "stability": 18.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795114800000,
-   "due": 1796601600000
+   "lastReviewed": 1795633200000,
+   "due": 1797120000000
   },
   {
    "id": 48,
@@ -779,8 +779,8 @@
    "alternatives": [],
    "stability": 25.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795892400000,
-   "due": 1797984000000
+   "lastReviewed": 1796410800000,
+   "due": 1798502400000
   },
   {
    "id": 49,
@@ -790,8 +790,8 @@
    "alternatives": [],
    "stability": 32.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795633200000,
-   "due": 1798329600000
+   "lastReviewed": 1796151600000,
+   "due": 1798848000000
   },
   {
    "id": 50,
@@ -801,8 +801,8 @@
    "alternatives": [],
    "stability": 39.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795374000000,
-   "due": 1798675200000
+   "lastReviewed": 1795892400000,
+   "due": 1799193600000
   },
   {
    "id": 51,
@@ -812,8 +812,8 @@
    "alternatives": [],
    "stability": 46.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795114800000,
-   "due": 1799020800000
+   "lastReviewed": 1795633200000,
+   "due": 1799539200000
   },
   {
    "id": 52,
@@ -823,8 +823,8 @@
    "alternatives": [],
    "stability": 13.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795892400000,
-   "due": 1796947200000
+   "lastReviewed": 1796410800000,
+   "due": 1797465600000
   },
   {
    "id": 53,
@@ -834,8 +834,8 @@
    "alternatives": [],
    "stability": 20.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795633200000,
-   "due": 1797292800000
+   "lastReviewed": 1796151600000,
+   "due": 1797811200000
   },
   {
    "id": 54,
@@ -845,8 +845,8 @@
    "alternatives": [],
    "stability": 27.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795374000000,
-   "due": 1797638400000
+   "lastReviewed": 1795892400000,
+   "due": 1798156800000
   },
   {
    "id": 55,
@@ -870,8 +870,8 @@
    "alternatives": [],
    "stability": 48.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795633200000,
-   "due": 1799712000000
+   "lastReviewed": 1796151600000,
+   "due": 1800230400000
   },
   {
    "id": 58,
@@ -881,8 +881,8 @@
    "alternatives": [],
    "stability": 15.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795374000000,
-   "due": 1796601600000
+   "lastReviewed": 1795892400000,
+   "due": 1797120000000
   },
   {
    "id": 59,
@@ -892,8 +892,8 @@
    "alternatives": [],
    "stability": 22.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795114800000,
-   "due": 1796947200000
+   "lastReviewed": 1795633200000,
+   "due": 1797465600000
   },
   {
    "id": 60,
@@ -903,8 +903,8 @@
    "alternatives": [],
    "stability": 29.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795892400000,
-   "due": 1798329600000
+   "lastReviewed": 1796410800000,
+   "due": 1798848000000
   },
   {
    "id": 61,
@@ -914,8 +914,8 @@
    "alternatives": [],
    "stability": 36.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795633200000,
-   "due": 1798675200000
+   "lastReviewed": 1796151600000,
+   "due": 1799193600000
   },
   {
    "id": 62,
@@ -925,8 +925,8 @@
    "alternatives": [],
    "stability": 43.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795374000000,
-   "due": 1799020800000
+   "lastReviewed": 1795892400000,
+   "due": 1799539200000
   },
   {
    "id": 63,
@@ -936,8 +936,8 @@
    "alternatives": [],
    "stability": 10.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795114800000,
-   "due": 1795910400000
+   "lastReviewed": 1795633200000,
+   "due": 1796428800000
   },
   {
    "id": 64,
@@ -947,8 +947,8 @@
    "alternatives": [],
    "stability": 17.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795892400000,
-   "due": 1797292800000
+   "lastReviewed": 1796410800000,
+   "due": 1797811200000
   },
   {
    "id": 65,
@@ -979,8 +979,8 @@
    "alternatives": [],
    "stability": 45.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795892400000,
-   "due": 1799712000000
+   "lastReviewed": 1796410800000,
+   "due": 1800230400000
   },
   {
    "id": 69,
@@ -990,8 +990,8 @@
    "alternatives": [],
    "stability": 12.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795633200000,
-   "due": 1796601600000
+   "lastReviewed": 1796151600000,
+   "due": 1797120000000
   },
   {
    "id": 70,
@@ -1001,8 +1001,8 @@
    "alternatives": [],
    "stability": 19.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795374000000,
-   "due": 1796947200000
+   "lastReviewed": 1795892400000,
+   "due": 1797465600000
   },
   {
    "id": 71,
@@ -1061,8 +1061,8 @@
    "alternatives": [],
    "stability": 35.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795374000000,
-   "due": 1798329600000
+   "lastReviewed": 1795892400000,
+   "due": 1798848000000
   },
   {
    "id": 79,
@@ -1072,8 +1072,8 @@
    "alternatives": [],
    "stability": 42.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795114800000,
-   "due": 1798675200000
+   "lastReviewed": 1795633200000,
+   "due": 1799193600000
   },
   {
    "id": 80,
@@ -1083,8 +1083,8 @@
    "alternatives": [],
    "stability": 9.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795892400000,
-   "due": 1796601600000
+   "lastReviewed": 1796410800000,
+   "due": 1797120000000
   },
   {
    "id": 81,
@@ -1115,8 +1115,8 @@
    "alternatives": [],
    "stability": 37.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795892400000,
-   "due": 1799020800000
+   "lastReviewed": 1796410800000,
+   "due": 1799539200000
   },
   {
    "id": 85,
@@ -1126,8 +1126,8 @@
    "alternatives": [],
    "stability": 44.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795633200000,
-   "due": 1799366400000
+   "lastReviewed": 1796151600000,
+   "due": 1799884800000
   },
   {
    "id": 86,
@@ -1137,8 +1137,8 @@
    "alternatives": [],
    "stability": 11.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795374000000,
-   "due": 1796256000000
+   "lastReviewed": 1795892400000,
+   "due": 1796774400000
   },
   {
    "id": 87,
@@ -1148,8 +1148,8 @@
    "alternatives": [],
    "stability": 3.0,
    "difficulty": 5.5,
-   "lastReviewed": 1795719600000,
-   "due": 1795910400000
+   "lastReviewed": 1796238000000,
+   "due": 1796428800000
   },
   {
    "id": 88,
@@ -1159,8 +1159,8 @@
    "alternatives": [],
    "stability": 25.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795892400000,
-   "due": 1797984000000
+   "lastReviewed": 1796410800000,
+   "due": 1798502400000
   },
   {
    "id": 89,
@@ -1170,8 +1170,8 @@
    "alternatives": [],
    "stability": 32.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795633200000,
-   "due": 1798329600000
+   "lastReviewed": 1796151600000,
+   "due": 1798848000000
   },
   {
    "id": 90,
@@ -1181,8 +1181,8 @@
    "alternatives": [],
    "stability": 39.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795374000000,
-   "due": 1798675200000
+   "lastReviewed": 1795892400000,
+   "due": 1799193600000
   },
   {
    "id": 91,
@@ -1192,8 +1192,8 @@
    "alternatives": [],
    "stability": 3.0,
    "difficulty": 5.5,
-   "lastReviewed": 1795719600000,
-   "due": 1795910400000
+   "lastReviewed": 1796238000000,
+   "due": 1796428800000
   },
   {
    "id": 92,
@@ -1210,8 +1210,8 @@
    "alternatives": [],
    "stability": 20.0,
    "difficulty": 4.0,
-   "lastReviewed": 1795633200000,
-   "due": 1797292800000
+   "lastReviewed": 1796151600000,
+   "due": 1797811200000
   },
   {
    "id": 94,
@@ -1221,8 +1221,8 @@
    "alternatives": [],
    "stability": 27.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795374000000,
-   "due": 1797638400000
+   "lastReviewed": 1795892400000,
+   "due": 1798156800000
   },
   {
    "id": 95,
@@ -1246,8 +1246,8 @@
    "alternatives": [],
    "stability": 48.0,
    "difficulty": 5.0,
-   "lastReviewed": 1795633200000,
-   "due": 1799712000000
+   "lastReviewed": 1796151600000,
+   "due": 1800230400000
   },
   {
    "id": 98,
@@ -1257,8 +1257,8 @@
    "alternatives": [],
    "stability": 15.0,
    "difficulty": 6.0,
-   "lastReviewed": 1795374000000,
-   "due": 1796601600000
+   "lastReviewed": 1795892400000,
+   "due": 1797120000000
   },
   {
    "id": 99,
