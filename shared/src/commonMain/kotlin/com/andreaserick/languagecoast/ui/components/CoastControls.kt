@@ -86,7 +86,6 @@ import com.andreaserick.languagecoast.ui.theme.Sunlit
 import com.andreaserick.languagecoast.ui.theme.SunlitText
 import com.andreaserick.languagecoast.ui.theme.TextPrimary
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
-import com.andreaserick.languagecoast.ui.theme.OceanGround
 import com.andreaserick.languagecoast.ui.theme.AccentTint
 
 /** The side margin of every screen's content, which lines it up with the title. */
@@ -185,7 +184,7 @@ fun RowScope.ButtonLabel(action: String, detail: String?) {
  *     badge. [Sunlit] suits a [CoastButton]; pass the container of any other button.
  */
 @Composable
-fun RowScope.ButtonCountLabel(action: String, count: Int, countDescription: String, badgeTextColor: Color = OceanGround) {
+fun RowScope.ButtonCountLabel(action: String, count: Int, countDescription: String, badgeTextColor: Color = Sunlit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         // Not a merge of its own: the button merges this description into its one focusable node.
