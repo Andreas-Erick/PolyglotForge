@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -205,7 +207,10 @@ internal fun LevelStepper(route: Route, modifier: Modifier = Modifier) {
                     route.levels[start + shown.size].level.label,
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary,
-                    modifier = Modifier.size(width = 20.dp, height = 16.dp)
+                    maxLines = 1,
+                    softWrap = false,
+                    // As wide as the flag, but free to grow with the font size rather than clip.
+                    modifier = Modifier.widthIn(min = 20.dp)
                 )
             } else {
                 Icon(
@@ -220,9 +225,10 @@ internal fun LevelStepper(route: Route, modifier: Modifier = Modifier) {
             shown.forEach { level ->
                 Text(
                     text = if (level.isComplete) "Reached" else "${level.onCoast} of ${level.stops.size} topics",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tabular,
                     color = if (level.level == current) TextPrimary else TextSecondary,
-                    maxLines = 1,
+                    // A narrow phone breaks "12 of 14 topics" over two lines rather than cutting it off.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
@@ -387,12 +393,11 @@ private fun LevelHeader(level: RouteLevel, busy: Boolean, onAddTopics: () -> Uni
         }
         ProgressBar(level.progress, bars = 30, height = 12.dp, modifier = Modifier.padding(top = 10.dp))
         if (topics > 1 || writable > 1) {
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) {
                 if (topics > 1) {
                     TextButton(onClick = onAddTopics, enabled = !busy, contentPadding = PaddingValues(horizontal = 4.dp)) {
                         Text("Add ${plural(topics, "topic")}", style = MaterialTheme.typography.labelMedium, color = if (busy) TextSecondary else SunlitText)
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
                 }
                 if (writable > 1) {
                     TextButton(onClick = onWriteAll, enabled = !busy, contentPadding = PaddingValues(horizontal = 4.dp)) {
@@ -496,14 +501,13 @@ internal fun TalkSheet(state: TalkUiState, coastLanguage: String, onSpeak: () ->
                             Text(talk.nativeText, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                         if (state.canSpeak) {
                             TextButton(onClick = onSpeak, contentPadding = PaddingValues(horizontal = 4.dp)) {
                                 Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = SunlitText, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Listen", style = MaterialTheme.typography.labelMedium, color = SunlitText)
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
                         }
                         TextButton(onClick = { showMeaning = !showMeaning }, contentPadding = PaddingValues(horizontal = 4.dp)) {
                             Text(if (showMeaning) "Hide the meaning" else "Show the meaning", style = MaterialTheme.typography.labelMedium, color = SunlitText)

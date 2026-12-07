@@ -2,13 +2,16 @@ package com.andreaserick.languagecoast.ui.studio
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -118,11 +122,14 @@ private fun TextPicker(uiState: ReadingUiState, subtitle: String, onNavigateBack
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                if (uiState.isWriting) {
-                    StudioWorking("Writing your story…")
-                } else {
-                    CoastButton(onClick = { viewModel.writeStory(lengths[picked], theme) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Write a story")
+                // The working line takes the button's height, so the card below doesn't jump when writing starts.
+                Box(modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MinHeight), contentAlignment = Alignment.CenterStart) {
+                    if (uiState.isWriting) {
+                        StudioWorking("Writing your story…")
+                    } else {
+                        CoastButton(onClick = { viewModel.writeStory(lengths[picked], theme) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Write a story")
+                        }
                     }
                 }
                 uiState.error?.let {
@@ -221,7 +228,8 @@ private fun Reader(uiState: ReadingUiState, language: String, viewModel: Reading
                         StudioError(it)
                     }
                 }
-                Row {
+                // Wraps when both don't fit; pulled back by the buttons' own padding, so their text lines up with the word.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.offset(x = (-12).dp)) {
                     if (tapped.meaning == null) {
                         TextButton(onClick = { viewModel.translateSentence() }, enabled = !tapped.isTranslating) { Text("Translate sentence") }
                     }
