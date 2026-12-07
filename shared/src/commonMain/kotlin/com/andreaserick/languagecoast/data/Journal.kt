@@ -56,6 +56,10 @@ interface JournalDao {
     @Query("DELETE FROM journal_entries WHERE entryId = :entryId")
     suspend fun delete(entryId: Int)
 
+    /** Sets the review of entry [entryId]; does nothing (and returns 0) if the entry is gone. */
+    @Query("UPDATE journal_entries SET review = :review WHERE entryId = :entryId")
+    suspend fun setReview(entryId: Int, review: String?): Int
+
     @Query("DELETE FROM journal_entries")
     suspend fun deleteAll()
 }
@@ -66,6 +70,12 @@ class JournalRepository(private val dao: JournalDao) {
 
     /** Saves [entry], new or changed, and returns its ID. */
     suspend fun save(entry: JournalEntry): Int = dao.upsert(entry).toInt()
+
+    /**
+     * Puts [review] on entry [entryId], if it is still there: an entry deleted while it was being corrected stays
+     * deleted. Returns whether it was.
+     */
+    suspend fun saveReview(entryId: Int, review: String): Boolean = dao.setReview(entryId, review) > 0
 
     suspend fun delete(entry: JournalEntry) = dao.delete(entry.entryId)
 

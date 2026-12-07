@@ -36,6 +36,7 @@ import com.andreaserick.languagecoast.data.JOURNAL_ENTRY_LIMIT
 import com.andreaserick.languagecoast.data.JournalEntry
 import com.andreaserick.languagecoast.data.Languages
 import com.andreaserick.languagecoast.data.StudioIsland
+import com.andreaserick.languagecoast.data.studioCardKey
 import com.andreaserick.languagecoast.ui.components.CoastButton
 import com.andreaserick.languagecoast.ui.components.CoastSecondaryButton
 import com.andreaserick.languagecoast.ui.components.CoastTextField
@@ -110,15 +111,23 @@ private fun Journal(uiState: WritingUiState, subtitle: String, language: String,
                     placeholder = { Text("A few sentences in $language") },
                     minLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    supportingText = if (viewModel.draft.length > JOURNAL_ENTRY_LIMIT - 200) {
-                        { Text("${viewModel.draft.length} / $JOURNAL_ENTRY_LIMIT", style = MaterialTheme.typography.labelSmall.tabular) }
+                    supportingText = if (viewModel.draft.length > uiState.entryLimit - 200) {
+                        {
+                            val over = viewModel.draft.trim().length > uiState.entryLimit
+                            Text(
+                                if (over && uiState.entryLimit < JOURNAL_ENTRY_LIMIT) "${viewModel.draft.length} / ${uiState.entryLimit}: Local AI checks this much at a time"
+                                else "${viewModel.draft.length} / ${uiState.entryLimit}",
+                                style = MaterialTheme.typography.labelSmall.tabular,
+                                color = if (over) CoralText else TextSecondary
+                            )
+                        }
                     } else null,
                     modifier = Modifier.fillMaxWidth().then(Modifier)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 CoastButton(
                     onClick = { viewModel.submit() },
-                    enabled = viewModel.draft.isNotBlank() && uiState.checkingEntryId == null,
+                    enabled = viewModel.draft.isNotBlank() && uiState.checkingEntryId == null && viewModel.draft.trim().length <= uiState.entryLimit,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Check my writing") }
                 Spacer(modifier = Modifier.height(6.dp))
@@ -155,6 +164,7 @@ private fun Journal(uiState: WritingUiState, subtitle: String, language: String,
                         when {
                             entry.entryId == uiState.checkingEntryId -> Pill("Checking…", container = SurfaceRaised)
                             review == null -> Pill("Not checked", container = SurfaceRaised)
+                            review.mistakesUnread(entry.text) -> Pill("Corrected", container = SurfaceRaised)
                             review.mistakes.isEmpty() -> Pill("No mistakes")
                             else -> Pill(plural(review.mistakes.size, "mistake"), container = SurfaceRaised)
                         }
@@ -184,7 +194,8 @@ private fun EntryView(entry: JournalEntry, uiState: WritingUiState, language: St
     ) {
         item(key = "header") { ScreenHeader(title = entry.prompt ?: "Journal entry", subtitle = entryDate(entry.creationDate), onBack = { viewModel.close() }) }
         if (checking) item(key = "checking") { StudioWorking("Your teacher is reading it…", modifier = Modifier.padding(horizontal = ScreenMargin)) }
-        uiState.error?.takeIf { !checking && review == null }?.let { error ->
+        // Shown over an earlier correction too: a failed "Check it again" says so instead of nothing.
+        uiState.error?.takeIf { !checking }?.let { error ->
             item(key = "error") {
                 StudioError(error, modifier = Modifier.padding(horizontal = ScreenMargin)) {
                     TextButton(onClick = { viewModel.recheck(entry) }) { Text("Check again") }
@@ -217,19 +228,24 @@ private fun EntryView(entry: JournalEntry, uiState: WritingUiState, language: St
             }
             if (review.mistakes.isEmpty()) {
                 item(key = "none") {
-                    Text("No mistakes to learn from this time.", color = TextSecondary, modifier = Modifier.padding(horizontal = ScreenMargin))
+                    Text(
+                        if (review.mistakesUnread(entry.text)) "Your teacher changed a few things, but the list of mistakes couldn't be read. Compare the corrected text with yours, or check it again."
+                        else "No mistakes to learn from this time.",
+                        color = TextSecondary,
+                        modifier = Modifier.padding(horizontal = ScreenMargin)
+                    )
                 }
             } else {
                 item(key = "mistakes-header") {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = ScreenMargin, end = ScreenMargin - 8.dp)) {
                         Text(plural(review.mistakes.size, "mistake"), style = MaterialTheme.typography.titleMedium, color = TextPrimary, modifier = Modifier.weight(1f))
-                        val allSaved = review.mistakes.indices.all { (entry.entryId to it) in uiState.savedMistakes }
+                        val allSaved = review.mistakes.all { uiState.isSaved(it) }
                         TextButton(
                             enabled = !allSaved,
                             onClick = {
-                                viewModel.saveAllMistakes(entry, review.mistakes) { indexes, added ->
+                                viewModel.saveAllMistakes(review.mistakes) { keys, added ->
                                     undo.show("${plural(added.size, "card")} saved to ${StudioIsland.Writing.emoji} ${StudioIsland.Writing.islandName}") {
-                                        viewModel.undoSaves(entry, indexes, added)
+                                        viewModel.undoSaves(keys, added)
                                     }
                                 }
                             }
@@ -258,10 +274,10 @@ private fun EntryView(entry: JournalEntry, uiState: WritingUiState, language: St
                                 }
                                 SaveButton(
                                     saving = false,
-                                    saved = (entry.entryId to index) in uiState.savedMistakes,
+                                    saved = uiState.isSaved(mistake),
                                     onSave = {
-                                        viewModel.saveMistake(entry, index, mistake) { added ->
-                                            undo.show(savedMessage(StudioIsland.Writing)) { viewModel.undoSaves(entry, listOf(index), listOf(added)) }
+                                        viewModel.saveMistake(mistake) { added ->
+                                            undo.show(savedMessage(StudioIsland.Writing)) { viewModel.undoSaves(listOf(studioCardKey(mistake.right)), listOf(added)) }
                                         }
                                     }
                                 )

@@ -242,6 +242,18 @@ interface SettingsRepository {
 
     /** Puts [brief] at the front of coast [coastId]'s remembered briefs, as [rememberBrief] describes. */
     suspend fun recordWorksheetBrief(coastId: Int, brief: String)
+
+    /** The ID of the island [studio] made on coast [coastId] for its cards, or null; see [studioIslandOf]. */
+    fun studioIslandId(coastId: Int, studio: StudioIsland): Flow<Int?>
+
+    /** Remembers [islandId] as [studio]'s island on coast [coastId]. */
+    suspend fun setStudioIslandId(coastId: Int, studio: StudioIsland, islandId: Int)
+
+    /** The journal entry being written on coast [coastId], kept while the learner is away; empty without one. */
+    fun journalDraft(coastId: Int): Flow<String>
+
+    /** Keeps [text] as coast [coastId]'s journal draft; a blank one is forgotten. */
+    suspend fun setJournalDraft(coastId: Int, text: String)
 }
 
 /** How many briefs each coast remembers: enough to repeat a recent drill with one tap, few enough for one row. */
@@ -503,6 +515,22 @@ class DataStoreSettingsRepository(
         dataStore.edit { preferences ->
             preferences[SettingKeys.worksheetBriefs(coastId)] =
                 rememberBrief(preferences.readBriefs(coastId), brief).joinToString("\n")
+        }
+    }
+
+    override fun studioIslandId(coastId: Int, studio: StudioIsland): Flow<Int?> =
+        dataStore.data.map { it[SettingKeys.studioIsland(coastId, studio)] }
+
+    override suspend fun setStudioIslandId(coastId: Int, studio: StudioIsland, islandId: Int) =
+        set(SettingKeys.studioIsland(coastId, studio), islandId)
+
+    override fun journalDraft(coastId: Int): Flow<String> =
+        dataStore.data.map { it[SettingKeys.journalDraft(coastId)].orEmpty() }
+
+    override suspend fun setJournalDraft(coastId: Int, text: String) {
+        dataStore.edit { preferences ->
+            if (text.isBlank()) preferences.remove(SettingKeys.journalDraft(coastId))
+            else preferences[SettingKeys.journalDraft(coastId)] = text
         }
     }
 

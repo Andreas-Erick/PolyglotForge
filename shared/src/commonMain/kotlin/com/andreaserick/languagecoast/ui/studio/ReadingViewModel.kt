@@ -19,10 +19,12 @@ import com.andreaserick.languagecoast.data.Translator
 import com.andreaserick.languagecoast.data.buildExplainPrompt
 import com.andreaserick.languagecoast.data.buildSentenceMeaningPrompt
 import com.andreaserick.languagecoast.data.buildStoryPrompt
+import com.andreaserick.languagecoast.data.isWholeStory
 import com.andreaserick.languagecoast.data.parseCardAnswer
 import com.andreaserick.languagecoast.data.parseSentenceMeaning
 import com.andreaserick.languagecoast.data.parseStory
 import com.andreaserick.languagecoast.data.sentenceAround
+import com.andreaserick.languagecoast.data.studioCardKey
 import com.andreaserick.languagecoast.data.wordRangeAt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -44,7 +46,10 @@ data class TappedWord(
  *
  * @property text The text being read, or null while the learner picks one.
  * @property isWriting A story is being written.
- * @property savedSentences Sentences of [text] saved as cards.
+ * @property storyLengths The story lengths offered: not the long one when the model runs on the phone.
+ * @property savedSentences Sentences saved as cards here, by [studioCardKey].
+ * @property islandCards The cards on the reading island, by [studioCardKey]: saved before, also on another day.
+ * @property knownCount The coast's cards the learner has studied, which stories are written around.
  */
 data class ReadingUiState(
     val setup: StudioSetup? = null,
@@ -54,9 +59,14 @@ data class ReadingUiState(
     val tapped: TappedWord? = null,
     val savingSentence: Boolean = false,
     val savedSentences: Set<String> = emptySet(),
+    val islandCards: Set<String> = emptySet(),
+    val storyLengths: List<StoryLength> = StoryLength.entries,
     val knownCount: Int = 0,
     val isMissing: Boolean = false
-)
+) {
+    /** Whether [sentence] is a card already, saved now or before. */
+    fun isSaved(sentence: String): Boolean = studioCardKey(sentence).let { it in savedSentences || it in islandCards }
+}
 
 class ReadingViewModel(
     savedStateHandle: SavedStateHandle,
@@ -69,9 +79,13 @@ class ReadingViewModel(
     private val levelName: String = savedStateHandle["level"] ?: ""
     private val askAi = AskAi(translator, settings)
     private var tapJob: Job? = null
+    private var storyJob: Job? = null
 
-    /** The coast's cards in the target language, learned ones first, for a story to be written around. */
-    private var knownSentences: List<String> = emptyList()
+    /** The coast's studied cards in the target language, shuffled, for a story to be written around. */
+    private var studiedSentences: List<String> = emptyList()
+
+    /** The coast's cards not studied yet, shuffled: words a story can introduce, named as new in the prompt. */
+    private var newSentences: List<String> = emptyList()
 
     var uiState by mutableStateOf(ReadingUiState())
         private set
@@ -84,9 +98,14 @@ class ReadingViewModel(
                 return@launch
             }
             val cards = flashcards.getWorksheetCards(coastId)
-            knownSentences = cards.filter { it.lastReviewed != null }.map { it.targetText }.shuffled() +
-                cards.filter { it.lastReviewed == null }.map { it.targetText }.shuffled()
-            uiState = uiState.copy(setup = setup, knownCount = cards.count { it.lastReviewed != null })
+            studiedSentences = cards.filter { it.lastReviewed != null }.map { it.targetText }.shuffled()
+            newSentences = cards.filter { it.lastReviewed == null }.map { it.targetText }.shuffled()
+            uiState = uiState.copy(
+                setup = setup,
+                knownCount = cards.count { it.lastReviewed != null },
+                storyLengths = StoryLength.offered(onPhone = askAi.runsOnPhone())
+            )
+            observeStudioCardKeys(flashcards, settings, coastId, StudioIsland.Reading).collect { uiState = uiState.copy(islandCards = it) }
         }
     }
 
@@ -94,34 +113,51 @@ class ReadingViewModel(
         val setup = uiState.setup ?: return
         if (uiState.isWriting) return
         uiState = uiState.copy(isWriting = true, error = null)
-        viewModelScope.launch {
-            val prompt = buildStoryPrompt(
-                setup.level, length, theme.takeIf { it.isNotBlank() },
-                knownSentences.take(STORY_KNOWN_SENTENCES), setup.nativeLanguage, setup.targetLanguage, setup.region
+        storyJob = viewModelScope.launch {
+            val reply = askAi.askWhole(
+                prompt = { onPhone ->
+                    // The settings may have changed since the lengths were offered.
+                    val fitting = if (onPhone && !length.fitsOnPhone) StoryLength.offered(onPhone = true).last() else length
+                    val studied = studiedSentences.take(STORY_KNOWN_SENTENCES)
+                    buildStoryPrompt(
+                        setup.level, fitting, theme.takeIf { it.isNotBlank() }, studied, setup.nativeLanguage, setup.targetLanguage, setup.region,
+                        newSentences = newSentences.take(STORY_KNOWN_SENTENCES - studied.size)
+                    )
+                },
+                isWhole = ::isWholeStory,
+                parse = ::parseStory
             )
-            val reply = askAi.ask(prompt, ::parseStory)
-            uiState = uiState.copy(isWriting = false, error = reply.error, text = reply.value ?: uiState.text, savedSentences = emptySet())
+            val story = reply.value
+            uiState = if (story != null) uiState.copy(isWriting = false, error = null, text = story, tapped = null)
+            else uiState.copy(isWriting = false, error = reply.error)
         }
     }
 
+    /** Reads the learner's own text; a story still being written is dropped, so it can't replace this one. */
     fun readPasted(title: String, body: String) {
         val text = body.trim().take(READING_TEXT_LIMIT)
         if (text.isEmpty()) return
-        uiState = uiState.copy(text = ReadingText(title.trim().ifEmpty { "Your text" }, text), error = null, savedSentences = emptySet())
+        storyJob?.cancel()
+        tapJob?.cancel()
+        uiState = uiState.copy(text = ReadingText(title.trim().ifEmpty { "Your text" }, text), isWriting = false, error = null, tapped = null)
     }
 
     /** Back to picking a text. */
     fun closeText() {
         tapJob?.cancel()
-        uiState = uiState.copy(text = null, tapped = null, error = null)
+        storyJob?.cancel()
+        uiState = uiState.copy(text = null, tapped = null, isWriting = false, error = null)
     }
 
-    /** The learner tapped character [offset] of the text's body: explain the word there, in its sentence. */
+    /**
+     * The learner tapped character [offset] of the text's body: explain the word there, in its sentence. Tapping
+     * the same word again asks again if its explanation failed.
+     */
     fun tap(offset: Int) {
         val setup = uiState.setup ?: return
         val body = uiState.text?.body ?: return
         val range = wordRangeAt(body, offset) ?: return
-        if (uiState.tapped?.range == range) return
+        uiState.tapped?.takeIf { it.range == range }?.let { if (it.isExplaining || it.explanation != null) return }
         val word = body.substring(range.first, range.last + 1)
         val sentence = sentenceAround(body, offset)
         tapJob?.cancel()
@@ -159,7 +195,7 @@ class ReadingViewModel(
     /** Saves the tapped word's sentence as a card, translating it first if it hasn't been. */
     fun saveSentence(onSaved: (AddedCard) -> Unit) {
         val tapped = uiState.tapped ?: return
-        if (uiState.savingSentence || tapped.sentence in uiState.savedSentences) return
+        if (uiState.savingSentence || uiState.isSaved(tapped.sentence)) return
         uiState = uiState.copy(savingSentence = true)
         viewModelScope.launch {
             val meaning = meaningOfTapped()
@@ -167,16 +203,16 @@ class ReadingViewModel(
                 uiState = uiState.copy(savingSentence = false)
                 return@launch
             }
-            val added = saveStudioCard(flashcards, coastId, StudioIsland.Reading, meaning, tapped.sentence)
-            uiState = uiState.copy(savingSentence = false, savedSentences = uiState.savedSentences + tapped.sentence)
-            onSaved(added)
+            val added = saveStudioCard(flashcards, settings, coastId, StudioIsland.Reading, meaning, tapped.sentence)
+            uiState = uiState.copy(savingSentence = false, savedSentences = uiState.savedSentences + studioCardKey(tapped.sentence))
+            added?.let(onSaved)
         }
     }
 
-    fun undoSave(sentence: String, added: AddedCard) {
+    fun undoSave(added: AddedCard) {
         viewModelScope.launch {
             flashcards.undoAdd(added)
-            uiState = uiState.copy(savedSentences = uiState.savedSentences - sentence)
+            uiState = uiState.copy(savedSentences = uiState.savedSentences - studioCardKey(added.card.targetText))
         }
     }
 }

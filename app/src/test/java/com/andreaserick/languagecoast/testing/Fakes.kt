@@ -19,6 +19,9 @@ import com.andreaserick.languagecoast.data.RecentCard
 import com.andreaserick.languagecoast.data.ReminderSettings
 import com.andreaserick.languagecoast.data.SettingsDefaults
 import com.andreaserick.languagecoast.data.SettingsRepository
+import com.andreaserick.languagecoast.data.StudioIsland
+import com.andreaserick.languagecoast.data.JournalDao
+import com.andreaserick.languagecoast.data.JournalEntry
 import com.andreaserick.languagecoast.data.SuggestedSentence
 import com.andreaserick.languagecoast.data.SunLocation
 import com.andreaserick.languagecoast.data.TranslationProvider
@@ -432,6 +435,18 @@ class FakeSettingsRepository : SettingsRepository {
         storedWorksheetBriefs.update { all -> all + (coastId to rememberBrief(all[coastId].orEmpty(), brief)) }
     }
 
+    val storedStudioIslands = MutableStateFlow<Map<Pair<Int, StudioIsland>, Int>>(emptyMap())
+    override fun studioIslandId(coastId: Int, studio: StudioIsland): Flow<Int?> = storedStudioIslands.map { it[coastId to studio] }
+    override suspend fun setStudioIslandId(coastId: Int, studio: StudioIsland, islandId: Int) {
+        storedStudioIslands.update { it + ((coastId to studio) to islandId) }
+    }
+
+    val storedJournalDrafts = MutableStateFlow<Map<Int, String>>(emptyMap())
+    override fun journalDraft(coastId: Int): Flow<String> = storedJournalDrafts.map { it[coastId].orEmpty() }
+    override suspend fun setJournalDraft(coastId: Int, text: String) {
+        storedJournalDrafts.update { if (text.isBlank()) it - coastId else it + (coastId to text) }
+    }
+
     val storedWorksheetHistory = MutableStateFlow<Map<Int, WorksheetHistory>>(emptyMap())
     override fun worksheetHistory(coastId: Int): Flow<WorksheetHistory> =
         storedWorksheetHistory.map { it[coastId] ?: WorksheetHistory() }
@@ -613,4 +628,32 @@ class FakeSpeaker(var available: Set<String> = setOf("Spanish")) : Speaker {
     override fun stop() {
         stops++
     }
+}
+
+/** In-memory [JournalDao], newest first like the database. */
+class FakeJournalDao : JournalDao {
+    val entries = MutableStateFlow<List<JournalEntry>>(emptyList())
+
+    override fun observeEntries(coastId: Int): Flow<List<JournalEntry>> =
+        entries.map { all -> all.filter { it.coastId == coastId }.sortedWith(compareByDescending<JournalEntry> { it.creationDate }.thenByDescending { it.entryId }) }
+
+    override suspend fun getAll(): List<JournalEntry> = entries.value.sortedBy { it.entryId }
+
+    override suspend fun upsert(entry: JournalEntry): Long {
+        val id = if (entry.entryId != 0) entry.entryId else (entries.value.maxOfOrNull { it.entryId } ?: 0) + 1
+        entries.update { all -> all.filterNot { it.entryId == id } + entry.copy(entryId = id) }
+        return id.toLong()
+    }
+
+    override suspend fun insertAll(entries: List<JournalEntry>) { entries.forEach { upsert(it) } }
+
+    override suspend fun delete(entryId: Int) { entries.update { all -> all.filterNot { it.entryId == entryId } } }
+
+    override suspend fun setReview(entryId: Int, review: String?): Int {
+        if (entries.value.none { it.entryId == entryId }) return 0
+        entries.update { all -> all.map { if (it.entryId == entryId) it.copy(review = review) else it } }
+        return 1
+    }
+
+    override suspend fun deleteAll() { entries.value = emptyList() }
 }

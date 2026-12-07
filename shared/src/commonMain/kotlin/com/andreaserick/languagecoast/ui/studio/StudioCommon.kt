@@ -22,15 +22,30 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.andreaserick.languagecoast.data.AddedCard
+import com.andreaserick.languagecoast.data.AiConnection
+import com.andreaserick.languagecoast.data.AiReply
+import com.andreaserick.languagecoast.data.AskAi
 import com.andreaserick.languagecoast.data.Coast
+import com.andreaserick.languagecoast.data.CutAnswer
 import com.andreaserick.languagecoast.data.FlashcardRepository
 import com.andreaserick.languagecoast.data.Level
 import com.andreaserick.languagecoast.data.SettingsRepository
 import com.andreaserick.languagecoast.data.StudioIsland
 import com.andreaserick.languagecoast.data.Wording
+import com.andreaserick.languagecoast.data.cutShort
+import com.andreaserick.languagecoast.data.freeStudioIslandName
+import com.andreaserick.languagecoast.data.studioCardKey
+import com.andreaserick.languagecoast.data.studioIslandOf
 import com.andreaserick.languagecoast.ui.theme.CoralText
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** What every studio needs to know about the coast it is on and the learner. */
 data class StudioSetup(
@@ -54,22 +69,79 @@ suspend fun loadStudioSetup(flashcards: FlashcardRepository, settings: SettingsR
     )
 }
 
-/** Saves a sentence met in a studio as a card on that studio's island of coast [coastId]. */
+/**
+ * Saves a sentence met in a studio as a card on that studio's island of coast [coastId] (see [studioIslandOf]),
+ * making the island if it has none yet. Null if the island already has a card for [targetText] (see
+ * [studioCardKey]): saving it again after coming back would only make a second copy to study.
+ */
 suspend fun saveStudioCard(
     flashcards: FlashcardRepository,
+    settings: SettingsRepository,
     coastId: Int,
-    island: StudioIsland,
+    studio: StudioIsland,
     nativeText: String,
     targetText: String,
     note: String? = null
-): AddedCard = flashcards.addFlashcard(
-    coastId = coastId,
-    nativeText = nativeText.trim(),
-    targetText = targetText.trim(),
-    category = island.islandName,
-    emoji = island.emoji,
-    note = note?.trim()?.takeIf { it.isNotEmpty() }
-)
+): AddedCard? {
+    val islands = flashcards.observeIslands(coastId).first()
+    val storedId = settings.studioIslandId(coastId, studio).first()
+    val island = studioIslandOf(studio, islands, storedId)
+    val key = studioCardKey(targetText)
+    if (island != null && flashcards.observeCards(island.islandId).first().any { studioCardKey(it.targetText) == key }) return null
+    val added = flashcards.addFlashcard(
+        coastId = coastId,
+        nativeText = nativeText.trim(),
+        targetText = targetText.trim(),
+        category = island?.name ?: freeStudioIslandName(studio, islands),
+        emoji = studio.emoji,
+        note = note?.trim()?.takeIf { it.isNotEmpty() }
+    )
+    if (added.card.islandId != storedId) settings.setStudioIslandId(coastId, studio, added.card.islandId)
+    return added
+}
+
+/**
+ * The cards on [studio]'s island of coast [coastId], as [studioCardKey]s, kept up to date: what shows as saved,
+ * also after the studio is left and opened again, and no longer once a save is undone.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun observeStudioCardKeys(flashcards: FlashcardRepository, settings: SettingsRepository, coastId: Int, studio: StudioIsland): Flow<Set<String>> =
+    combine(flashcards.observeIslands(coastId), settings.studioIslandId(coastId, studio)) { islands, storedId -> studioIslandOf(studio, islands, storedId)?.islandId }
+        .distinctUntilChanged()
+        .flatMapLatest { islandId ->
+            if (islandId == null) flowOf(emptySet())
+            else flashcards.observeCards(islandId).map { cards -> cards.mapTo(HashSet()) { studioCardKey(it.targetText) } }
+        }
+
+/** The IDs of the islands the studios save onto on coast [coastId]: what came out of them, not topics of the learner's. */
+suspend fun studioIslandIds(flashcards: FlashcardRepository, settings: SettingsRepository, coastId: Int): Set<Int> {
+    val islands = flashcards.observeIslands(coastId).first()
+    return StudioIsland.entries.mapNotNullTo(HashSet()) { studio -> studioIslandOf(studio, islands, settings.studioIslandId(coastId, studio).first())?.islandId }
+}
+
+/**
+ * Asks the AI provider picked in Settings for an answer that is only right whole (a correction, a story, the
+ * partner's next line): one cut short is turned down ([CutAnswer.Refuse]). [prompt] gets whether the model runs on
+ * the phone, to ask it for less. A model on the phone doesn't say when it ran out of room, so [isWhole] looks at
+ * the answer itself (did it reach its last line?); one that can be read but isn't whole is turned down as cut short.
+ */
+suspend fun <T : Any> AskAi.askWhole(
+    prompt: (onPhone: Boolean) -> String,
+    isWhole: (String) -> Boolean = { true },
+    parse: (String) -> T?
+): AiReply<T> = when (val connection = connect()) {
+    is AiConnection.Unavailable -> AiReply.failed(connection.message)
+    is AiConnection.Ready -> {
+        var stoppedShort = false
+        val reply = connection.ask(prompt(connection.capacity.runsOnPhone), whole = CutAnswer.Refuse) { text ->
+            parse(text)?.takeIf { isWhole(text) || run { stoppedShort = true; false } }
+        }
+        if (reply.value == null && stoppedShort) AiReply(null, cutShort(connection.provider), isCut = true) else reply
+    }
+}
+
+/** Whether the AI provider picked in Settings runs on the phone, and so is asked for less; false if it can't be asked. */
+suspend fun AskAi.runsOnPhone(): Boolean = (connect() as? AiConnection.Ready)?.capacity?.runsOnPhone == true
 
 /** What the snackbar says once a card is saved from a studio. */
 fun savedMessage(island: StudioIsland) = "Saved to ${island.emoji} ${island.islandName}"

@@ -165,6 +165,15 @@ internal object SettingKeys {
      */
     fun worksheetBriefs(coastId: Int) = stringPreferencesKey("worksheet_briefs_$coastId")
 
+    /**
+     * The island each studio made on each coast, by ID. On this phone only, like the briefs: after a restore a
+     * studio finds its island by name and emoji again (see [studioIslandOf]).
+     */
+    fun studioIsland(coastId: Int, studio: StudioIsland) = intPreferencesKey("studio_island_${coastId}_${studio.name.lowercase()}")
+
+    /** The journal entry being written on each coast, not yet sent to be checked. On this phone only. */
+    fun journalDraft(coastId: Int) = stringPreferencesKey("journal_draft_$coastId")
+
     /** The secrets, in [SecretStore] by these keys' names. */
     // A getter: CLOUD_PROVIDERS reads these keys, so reading it while this object is set up would see nulls.
     val SECRET_KEYS: List<Preferences.Key<String>> get() = CLOUD_PROVIDERS.values.map { it.keyPreference } + HUGGING_FACE_TOKEN

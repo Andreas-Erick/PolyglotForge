@@ -93,16 +93,19 @@ private fun TextPicker(uiState: ReadingUiState, subtitle: String, onNavigateBack
                 Text("A story for you", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    if (uiState.knownCount > 0) "Written at your level, around words from your ${plural(uiState.knownCount, "learned card")}."
-                    else "Written at your level. Once you've learned some cards, stories use their words.",
+                    if (uiState.knownCount > 0) "Written at your level, around words from your ${plural(uiState.knownCount, "studied card")}."
+                    else "Written at your level. Once you've studied some cards, stories use their words.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
                 Spacer(modifier = Modifier.height(12.dp))
+                // The lengths offered depend on the AI provider: a model on the phone can't write the long one.
+                val lengths = uiState.storyLengths
+                val picked = lengths.indexOfFirst { it.ordinal == length }.takeIf { it >= 0 } ?: lengths.lastIndex
                 SegmentedSwitch(
-                    options = StoryLength.entries.map { it.label },
-                    selectedIndex = length,
-                    onSelect = { length = it },
+                    options = lengths.map { it.label },
+                    selectedIndex = picked,
+                    onSelect = { length = lengths[it].ordinal },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -118,7 +121,7 @@ private fun TextPicker(uiState: ReadingUiState, subtitle: String, onNavigateBack
                 if (uiState.isWriting) {
                     StudioWorking("Writing your story…")
                 } else {
-                    CoastButton(onClick = { viewModel.writeStory(StoryLength.entries[length], theme) }, modifier = Modifier.fillMaxWidth()) {
+                    CoastButton(onClick = { viewModel.writeStory(lengths[picked], theme) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Write a story")
                     }
                 }
@@ -130,7 +133,12 @@ private fun TextPicker(uiState: ReadingUiState, subtitle: String, onNavigateBack
             ContentCard {
                 Text("Your own text", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 Spacer(modifier = Modifier.height(2.dp))
-                Text("An article, a message, song lyrics: paste anything to read it with help.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(
+                    if (uiState.isWriting) "An article, a message, song lyrics: paste anything to read it with help. Reading it stops the story being written."
+                    else "An article, a message, song lyrics: paste anything to read it with help.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
                 Spacer(modifier = Modifier.height(10.dp))
                 CoastTextField(
                     value = pastedTitle,
@@ -217,11 +225,11 @@ private fun Reader(uiState: ReadingUiState, language: String, viewModel: Reading
                     if (tapped.meaning == null) {
                         TextButton(onClick = { viewModel.translateSentence() }, enabled = !tapped.isTranslating) { Text("Translate sentence") }
                     }
-                    val saved = tapped.sentence in uiState.savedSentences
+                    val saved = uiState.isSaved(tapped.sentence)
                     TextButton(
                         onClick = {
                             viewModel.saveSentence { added ->
-                                undo.show(savedMessage(StudioIsland.Reading)) { viewModel.undoSave(tapped.sentence, added) }
+                                undo.show(savedMessage(StudioIsland.Reading)) { viewModel.undoSave(added) }
                             }
                         },
                         enabled = !saved && !uiState.savingSentence

@@ -186,7 +186,7 @@ private fun Chat(uiState: ConversationUiState, title: String, subtitle: String, 
     val listState = rememberLazyListState()
     val itemCount = uiState.turns.size + 1
     // Follow the conversation down as lines arrive.
-    LaunchedEffect(uiState.turns.size, uiState.isThinking, uiState.error, uiState.ideas) {
+    LaunchedEffect(uiState.turns.size, uiState.isThinking, uiState.error, uiState.ideas, uiState.ideasError, uiState.saveError) {
         listState.animateScrollToItem(itemCount)
     }
 
@@ -210,10 +210,11 @@ private fun Chat(uiState: ConversationUiState, title: String, subtitle: String, 
                     turn = turn,
                     language = setup.targetLanguage,
                     saving = uiState.savingTurn == index,
-                    saved = index in uiState.savedTurns,
+                    saved = uiState.isSaved(index),
+                    canSave = uiState.canSave(index),
                     onSave = {
                         viewModel.saveTurn(index) { added ->
-                            undo.show(savedMessage(StudioIsland.Conversation)) { viewModel.undoSave(index, added) }
+                            undo.show(savedMessage(StudioIsland.Conversation)) { viewModel.undoSave(added) }
                         }
                     }
                 )
@@ -226,7 +227,13 @@ private fun Chat(uiState: ConversationUiState, title: String, subtitle: String, 
                             TextButton(onClick = { viewModel.retry() }) { Text("Try again") }
                         }
                     }
+                    uiState.saveError?.let { StudioError(it) }
                     if (uiState.ideasLoading) StudioWorking("Finding ideas…")
+                    uiState.ideasError?.let { error ->
+                        StudioError(error) {
+                            TextButton(onClick = { viewModel.askForIdeas() }, enabled = uiState.canAskForIdeas) { Text("Try again") }
+                        }
+                    }
                     uiState.ideas?.let { ideas ->
                         Text("You could say… (tap one to use it)", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
                         ideas.forEach { idea ->
@@ -254,7 +261,7 @@ private fun Chat(uiState: ConversationUiState, title: String, subtitle: String, 
                 icon = Icons.Default.Lightbulb,
                 label = "What could I say?",
                 onClick = { viewModel.askForIdeas() },
-                tint = if (uiState.turns.isEmpty() || uiState.isThinking) TextSecondary else SunlitText
+                tint = if (uiState.canAskForIdeas) SunlitText else TextSecondary
             )
             CoastTextField(
                 value = message,
@@ -275,7 +282,7 @@ private fun Chat(uiState: ConversationUiState, title: String, subtitle: String, 
 }
 
 @Composable
-private fun TurnBubble(turn: ConversationTurn, language: String, saving: Boolean, saved: Boolean, onSave: () -> Unit) {
+private fun TurnBubble(turn: ConversationTurn, language: String, saving: Boolean, saved: Boolean, canSave: Boolean, onSave: () -> Unit) {
     val fromLearner = turn.speaker == Speaker.Learner
     var showMeaning by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = if (fromLearner) Alignment.CenterEnd else Alignment.CenterStart) {
@@ -290,7 +297,7 @@ private fun TurnBubble(turn: ConversationTurn, language: String, saving: Boolean
                 modifier = Modifier
                     .background(if (fromLearner) AccentTint else SurfaceCard, shape)
                     .border(1.dp, CardEdge, shape)
-                    .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp)
+                    .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = if (canSave || saved) 4.dp else 10.dp)
             ) {
                 Column(modifier = Modifier.weight(1f, fill = false).padding(end = 4.dp)) {
                     Text(inLanguage(turn.text, language), style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
@@ -305,7 +312,8 @@ private fun TurnBubble(turn: ConversationTurn, language: String, saving: Boolean
                     }
                 }
                 // A learner's line that was already right is worth less as a card than its correction; both can be saved.
-                SaveButton(saving = saving, saved = saved, onSave = onSave)
+                // One not checked yet can't: it might be wrong.
+                if (canSave || saved) SaveButton(saving = saving, saved = saved, onSave = onSave)
             }
             if (fromLearner && turn.corrected != null) {
                 Spacer(modifier = Modifier.height(4.dp))
