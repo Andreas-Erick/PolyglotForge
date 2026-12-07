@@ -6,6 +6,7 @@ import com.andreaserick.languagecoast.testing.FakeTranslator
 import com.andreaserick.languagecoast.testing.TEST_CLOCK
 import com.andreaserick.languagecoast.testing.TEST_TIME_ZONE
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -168,10 +169,17 @@ class CustomSheetGeneratorTest {
     }
 
     @Test
-    fun aCustomSheetNeedsCardsToTakeItsWordsFrom() = runTest {
-        val failed = generator.generate(2, plural) as WorksheetResult.Failed
-        assertTrue(failed.message, "custom sheet" in failed.message && "at least 5 cards" in failed.message)
-        assertTrue(translator.prompts.isEmpty())
+    fun aCustomSheetNeedsOnlyOneCardToTakeItsWordsFrom() = runTest {
+        // The Spanish coast has a single card: enough for a custom sheet, whose cards are only words to reach for.
+        translator.completion = Completion("short || Write the plural. || el perro || los perros\nshort || Write the plural. || la casa || las casas")
+        val sheet = (generator.generate(2, plural) as WorksheetResult.Ready).worksheet
+        assertEquals(listOf("el perro", "la casa"), sheet.exercises.map { it.task })
+        assertTrue("Buenos días = Good morning" in translator.prompts.first())
+
+        // A translation sheet still needs five, and a custom sheet of topics without cards has none to go on.
+        assertTrue((generator.generate(2, WorksheetOptions(count = 3)) as WorksheetResult.Failed).message.contains("at least 5 cards"))
+        val none = generator.generate(1, plural.copy(islandIds = setOf(99))) as WorksheetResult.Failed
+        assertEquals("A custom sheet needs a card to take its words from. Pick more topics.", none.message)
     }
 
     @Test
@@ -346,5 +354,96 @@ class CustomSheetGeneratorTest {
         assertTrue(translator.prompts.size >= 3)
         assertTrue(cards(translator.prompts[0]) != cards(translator.prompts[1]))
         assertEquals(cards(translator.prompts[1]), cards(translator.prompts[2]))
+    }
+
+    @Test
+    fun aReplyThatRanOutOfTimeKeepsItsWholeExercisesAndTheNextRequestIsHalved() = runTest {
+        translator.streamLines = true
+        var round = 0
+        translator.completionFor = { prompt ->
+            round++
+            val size = if (round == 1) 3 else asked(prompt)
+            val text = (1..size).joinToString("\n") { "short || Write the plural. || Wort $round $it || Wörter $round $it" }
+            if (round == 1) Completion.tooLarge("Gemini took too long to answer.").copy(text = text, isCut = true) else Completion(text)
+        }
+        val progress = mutableListOf<Int>()
+
+        val sheet = (generator.generate(1, plural.copy(count = 10)) { progress += it } as WorksheetResult.Ready).worksheet
+
+        assertEquals(10, sheet.exercises.size)
+        assertEquals(listOf("Wort 1 1", "Wort 1 2", "Wort 1 3"), sheet.exercises.take(3).map { it.task })
+        // Twelve asked for, three came before the time ran out; then half of twelve, and the three still wanted.
+        assertEquals(listOf(12, 6, 3), translator.prompts.map(::asked))
+        assertEquals((1..10).toList(), progress)
+    }
+
+    @Test
+    fun theNextSheetOfABriefSteersClearOfTheLastOnesOnceItWasPrinted() = runTest {
+        translator.completion = shortAnswers("der Bahnhof" to "die Bahnhöfe", "der Zug" to "die Züge", "der Apfel" to "die Äpfel")
+        val first = (generator.generate(1, plural) as WorksheetResult.Ready).worksheet
+
+        // Nothing is remembered of a sheet until it is printed: one that never came out shouldn't push the next away.
+        assertTrue(settings.storedCustomTasks.value.isEmpty())
+        assertTrue(settings.storedWorksheetBriefs.value.isEmpty())
+        generator.recordPrinted(1, first)
+        assertEquals(listOf("Plural from the singular"), settings.worksheetBriefs(1).first())
+        assertTrue(settings.storedWorksheetHistory.value.isEmpty())
+
+        translator.prompts.clear()
+        translator.completion = shortAnswers("der Bahnhof" to "die Bahnhöfe", "das Brot" to "die Brote", "der Kaffee" to "die Kaffees", "der Strand" to "die Strände")
+        val second = (generator.generate(1, plural.copy(brief = "plural from the singular ")) as WorksheetResult.Ready).worksheet
+
+        assertTrue("- Do not repeat any of these, which are already in the exercise: der Bahnhof | der Zug | der Apfel" in translator.prompts.single())
+        // A task the last sheet had waits behind the new ones.
+        assertEquals(listOf("das Brot", "der Kaffee", "der Strand"), second.exercises.map { it.task })
+
+        // Another brief starts afresh.
+        translator.prompts.clear()
+        generator.generate(1, plural.copy(brief = "Dative after prepositions"))
+        assertFalse("Do not repeat any of these" in translator.prompts.single())
+    }
+
+    @Test
+    fun aShortSheetCountsTheLinesTheChecksLeftOutApartFromTheOnesNeverWritten() = runTest {
+        val answers = ArrayDeque(
+            listOf(
+                Completion(
+                    """
+                    short || Write the plural. || der Zug || die Züge
+                    short || Write the plural. || das Auto (die Autos) || die Autos
+                    short || Write the plural. || die Hunde || die Hunde
+                    short || Write the plural. || der Apfel || die Äpfel
+                    """.trimIndent()
+                )
+            )
+        )
+        translator.completionFor = { answers.removeFirstOrNull() ?: Completion("Nothing more.") }
+
+        val sheet = (generator.generate(1, plural) as WorksheetResult.Ready).worksheet
+
+        assertEquals(2, sheet.exerciseCount)
+        assertEquals(4, sheet.linesWritten)
+        assertEquals(
+            "Made 2 of 3: some of the exercises Gemini wrote didn't pass the checks.",
+            shortSheetNote(sheet.exerciseCount, 3, sheet.linesWritten, sheet.providerLabel, sheet.isCustom)
+        )
+    }
+
+    @Test
+    fun aWaitForABusyProviderIsCountedDownToTheScreen() = runTest {
+        var busy = true
+        translator.completionFor = {
+            if (busy) {
+                busy = false
+                Completion.busy("Gemini is busy.", retryAfterSeconds = 3)
+            } else {
+                shortAnswers("der Zug" to "die Züge", "der Apfel" to "die Äpfel", "das Brot" to "die Brote")
+            }
+        }
+        val waits = mutableListOf<Int>()
+
+        generator.generate(1, plural, onWaiting = { waits += it }) as WorksheetResult.Ready
+
+        assertEquals(listOf(3, 2, 1, 0), waits)
     }
 }

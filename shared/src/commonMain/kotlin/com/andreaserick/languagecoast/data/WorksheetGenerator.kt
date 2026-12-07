@@ -49,24 +49,35 @@ class WorksheetGenerator(
     private val background: CoroutineDispatcher = Dispatchers.Default
 ) {
     /**
-     * A sheet for coast [coastId] as [options] ask.
+     * A sheet for coast [coastId] as [options] ask. Nothing is remembered of it until it is printed: see
+     * [recordPrinted].
      *
-     * @param onProgress Called with how many sentences are written so far, after each answer.
+     * @param onWaiting Called with the seconds left while a busy provider is waited for, once a second, and
+     *     with 0 when the wait is over.
+     * @param onProgress Called with how many sentences are written so far, as they come; never with fewer
+     *     than the time before.
      */
-    suspend fun generate(coastId: Int, options: WorksheetOptions, onProgress: (Int) -> Unit = {}): WorksheetResult {
+    suspend fun generate(
+        coastId: Int,
+        options: WorksheetOptions,
+        onWaiting: (Int) -> Unit = {},
+        onProgress: (Int) -> Unit = {}
+    ): WorksheetResult {
         val coast = flashcards.observeCoast(coastId).first() ?: return WorksheetResult.Failed("This language is gone.")
         // This coast's cards only, and of a card only what a sheet is made from: there can be tens of thousands.
         // Of those, the cards of the islands the user picked: the sheet's words and topics come from nowhere else.
         val cards = flashcards.getWorksheetCards(coastId).filter { options.includes(it.islandId) }
         val cardCount = cards.size
-        if (cardCount < WORKSHEET_MIN_CARDS) {
+        // A custom sheet's cards are only the words to reach for first, so one card will do.
+        val needed = worksheetMinCards(options.kind)
+        if (cardCount < needed) {
             val custom = options.kind == SheetKind.Custom
             return WorksheetResult.Failed(
                 when {
-                    custom && options.islandIds == null -> "A custom sheet needs at least $WORKSHEET_MIN_CARDS cards in this language to take its words from."
-                    custom -> "A custom sheet needs at least $WORKSHEET_MIN_CARDS cards to take its words from. Pick more topics."
-                    options.islandIds == null -> "A practice sheet needs at least $WORKSHEET_MIN_CARDS cards in this language to make new sentences from."
-                    else -> "A practice sheet needs at least $WORKSHEET_MIN_CARDS cards to make new sentences from. Pick more topics."
+                    custom && options.islandIds == null -> "A custom sheet needs a card in this language to take its words from."
+                    custom -> "A custom sheet needs a card to take its words from. Pick more topics."
+                    options.islandIds == null -> "A practice sheet needs at least $needed cards in this language to make new sentences from."
+                    else -> "A practice sheet needs at least $needed cards to make new sentences from. Pick more topics."
                 }
             )
         }
@@ -120,14 +131,27 @@ class WorksheetGenerator(
         }
         val batch = capacity.sheetBatch(options.difficulty)
         if (options.kind == SheetKind.Custom) {
-            return writeCustomSheet(coast, options, count, nativeLanguage, wording, level, limits, batch, vocabulary, dealer, cardCount, provider, ai, onProgress)
+            return writeCustomSheet(coast, options, count, nativeLanguage, wording, level, limits, batch, vocabulary, dealer, cardCount, provider, ai, onWaiting, onProgress)
         }
         val wanted = worksheetSentencesWanted(count, batch)
         // Fewer after a request that was too much for the model (see below).
         var perRequest = batch.sentences
 
         val written = ArrayList<WorksheetSentence>()
+        // Every line the replies had, before the checks: on a short sheet, it tells lines the provider never
+        // wrote from lines the checks left out.
+        var linesWritten = 0
         var lastError: String? = null
+        // What the learner was last told: a count that went back down (lines that streamed in, then didn't
+        // pass, or a reply that ran out of time) would look like work undone.
+        var reported = 0
+        fun report(made: Int) {
+            val shown = minOf(made, count)
+            if (shown > reported) {
+                reported = shown
+                onProgress(shown)
+            }
+        }
         var requests = 0
         // Requests in a row that added nothing: the provider is down, or has run out of new sentences.
         var barren = 0
@@ -169,32 +193,31 @@ class WorksheetGenerator(
                 )
                 Triple(builtPrompt, deal.anchors, written.mapTo(HashSet()) { normalizedWords(it.targetText) })
             }
-            var lastReported = minOf(written.size, count)
             fun reportPartial(partial: String) {
                 val completeLines = partial.substringBeforeLast('\n', missingDelimiterValue = "")
                 if (completeLines.isEmpty()) return
                 val inBatch = parseWorksheetResponse(completeLines, anchors)
-                    .count { normalizedWords(it.targetText) !in baseSeen }
-                val nowWritten = minOf(written.size + inBatch, count)
-                if (nowWritten > lastReported) {
-                    lastReported = nowWritten
-                    onProgress(nowWritten)
-                }
+                    .mapTo(HashSet()) { normalizedWords(it.targetText) }
+                    .count { it !in baseSeen }
+                report(written.size + inBatch)
             }
             // Turned away for now (the per-minute limit is used up, or the provider is overloaded): the same
-            // request goes through after the wait it names.
-            val reply = ai.ask(prompt, waitWhileBusy = true, onPartialText = ::reportPartial) { it }
+            // request goes through after the wait it names. A reply cut short (out of room, or out of time while
+            // it streamed) still has whole lines, and each is a sentence of its own.
+            val reply = ai.ask(prompt, waitWhileBusy = true, onPartialText = ::reportPartial, onWaiting = onWaiting, whole = CutAnswer.Keep) { it }
             val text = reply.value
+            // The model ran out of time or of room over this many sentences (one that thinks first does, over a
+            // batch of hard ones): half as many can go through, in more requests than planned, whether or not
+            // some lines came whole. Half of what was asked for, which is fewer than a batch on a short sheet
+            // and at the end of a long one.
+            val halved = reply.isTooLarge && asked > SMALLEST_BATCH
+            if (halved) perRequest = maxOf(SMALLEST_BATCH, minOf(perRequest, asked) / 2)
             if (text == null) {
                 dealer.restore(dealSnapshot)
                 lastError = reply.error
                 // The sheet has its sentences: the request was for the ones to spare, which aren't worth another try.
                 if (written.size >= count) break
-                // The model ran out of time or of room over this many sentences (one that thinks first does,
-                // over a batch of hard ones): half as many can go through, in more requests than planned. Half
-                // of what was asked for, which is fewer than a batch on a short sheet and at the end of a long one.
-                if (reply.isTooLarge && asked > SMALLEST_BATCH) {
-                    perRequest = maxOf(SMALLEST_BATCH, minOf(perRequest, asked) / 2)
+                if (halved) {
                     planned = requests + (wanted - written.size + perRequest - 1) / perRequest
                     continue
                 }
@@ -203,15 +226,18 @@ class WorksheetGenerator(
                 if (written.isEmpty()) break else continue
             }
             val fresh = withContext(background) {
+                linesWritten += exerciseLineCount(text)
                 val seen = HashSet(baseSeen)
                 parseWorksheetResponse(text, anchors)
                     .filter { seen.add(normalizedWords(it.targetText)) }
                     .map { it.copy(newWords = vocabulary.wordHelp(it.targetText, it.newWords, maxWords = options.difficulty.wordHelpLimit)) }
             }
             if (fresh.isEmpty() && written.isEmpty()) lastError = "${provider.label}'s answer couldn't be read. Try again."
-            barren = if (fresh.isEmpty()) barren + 1 else 0
             written += fresh
-            onProgress(minOf(written.size, count))
+            if (halved) planned = requests + (wanted - written.size + perRequest - 1) / perRequest
+            // A cut reply that was then made smaller isn't a sign the model has run out of new sentences.
+            barren = if (fresh.isNotEmpty() || halved) 0 else barren + 1
+            report(written.size)
         }
 
         val sentences = withContext(background) {
@@ -228,11 +254,6 @@ class WorksheetGenerator(
             )
         }
         if (sentences.isEmpty()) return WorksheetResult.Failed(lastError ?: "${provider.label} sent no sentences. Try again.")
-        settings.recordWorksheet(
-            coastId = coastId,
-            anchoredCards = sentences.mapNotNull { it.card?.historyKey() },
-            targetSentences = sentences.map { WorksheetCardDealer.oneLine(it.targetText) }
-        )
         return WorksheetResult.Ready(
             Worksheet(
                 coastName = coast.displayName,
@@ -243,9 +264,30 @@ class WorksheetGenerator(
                 date = clock.todayIn(timeZone),
                 providerLabel = provider.label,
                 cardCount = cardCount,
-                islandCount = dealer.islandCount
+                islandCount = dealer.islandCount,
+                linesWritten = linesWritten
             )
         )
+    }
+
+    /**
+     * Remembers [worksheet], printed from coast [coastId], for the sheets after it: a translation sheet's cards
+     * and sentences, so the next ones move on to others; a custom sheet's brief, offered again as a chip, and
+     * its tasks, which the next sheet of that brief is told to steer clear of. Called once the PDF is made: a
+     * sheet that never came out shouldn't push the next one away from what it had.
+     */
+    suspend fun recordPrinted(coastId: Int, worksheet: Worksheet) {
+        if (worksheet.isCustom) {
+            val brief = worksheet.options.brief
+            settings.recordWorksheetBrief(coastId, brief)
+            settings.recordCustomSheetTasks(coastId, brief, worksheet.exercises.map { WorksheetCardDealer.oneLine(it.task) })
+        } else {
+            settings.recordWorksheet(
+                coastId = coastId,
+                anchoredCards = worksheet.sentences.mapNotNull { it.card?.historyKey() },
+                targetSentences = worksheet.sentences.map { WorksheetCardDealer.oneLine(it.targetText) }
+            )
+        }
     }
 
     /**
@@ -267,6 +309,7 @@ class WorksheetGenerator(
         cardCount: Int,
         provider: TranslationProvider,
         ai: AiConnection.Ready,
+        onWaiting: (Int) -> Unit,
         onProgress: (Int) -> Unit
     ): WorksheetResult {
         // Where the dealer stood before the last prompt's cards, as the translation loop keeps it.
@@ -286,12 +329,12 @@ class WorksheetGenerator(
             batch = batch,
             vocabulary = vocabulary,
             cardsFor = { dealSnapshot = dealer.snapshot(); dealer.next(it).cards },
-            takeBackCards = { dealSnapshot?.let(dealer::restore) }
+            takeBackCards = { dealSnapshot?.let(dealer::restore) },
+            recentTasks = settings.customSheetTasks(coast.coastId, options.brief).first()
         )
-        val written = CustomSheetWriter(ai, background, random).write(request, onProgress)
+        val written = CustomSheetWriter(ai, background, random).write(request, onProgress, onWaiting)
+        // Only a brief that gave exercises is worth offering again ([recordPrinted]); one that failed would only be tapped to fail.
         if (written.exercises.isEmpty()) return WorksheetResult.Failed(written.error ?: CUSTOM_SHEET_UNUSABLE)
-        // Only a brief that gave exercises is worth offering again; one that failed would only be tapped to fail.
-        settings.recordWorksheetBrief(coast.coastId, options.brief)
         return WorksheetResult.Ready(
             Worksheet(
                 coastName = coast.displayName,
@@ -303,7 +346,8 @@ class WorksheetGenerator(
                 providerLabel = provider.label,
                 cardCount = cardCount,
                 islandCount = dealer.islandCount,
-                exercises = written.exercises
+                exercises = written.exercises,
+                linesWritten = written.linesWritten
             )
         )
     }

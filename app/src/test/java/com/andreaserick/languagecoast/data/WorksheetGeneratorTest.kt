@@ -796,6 +796,9 @@ class WorksheetGeneratorTest {
         val firstSheet = (generator.generate(1, WorksheetOptions(count = 3)) as WorksheetResult.Ready).worksheet
         val firstCards = firstSheet.sentences.mapNotNull { it.card?.targetText }.toSet()
         assertEquals(3, firstCards.size)
+        // Nothing is remembered of a sheet until it is printed.
+        assertTrue(settings.storedWorksheetHistory.value.isEmpty())
+        generator.recordPrinted(1, firstSheet)
 
         translator.prompts.clear()
         val secondSheet = (generator.generate(1, WorksheetOptions(count = 3)) as WorksheetResult.Ready).worksheet
@@ -898,6 +901,30 @@ class WorksheetGeneratorTest {
             assertFalse("Alter Satz Nummer 1 für gestern." in translator.prompts.first())
             assertTrue("Alter Satz Nummer 60 für gestern." in translator.prompts.first())
         }
+    }
+
+    @Test
+    fun aStreamStoppedAtTheTimeLimitKeepsItsWholeLinesAndTheNextRequestIsHalved() = runTest {
+        // The first reply streams four sentences, then the time runs out: they stay on the sheet, and the next
+        // request asks for half as many, as after a request that brought nothing.
+        translator.streamLines = true
+        var call = 0
+        translator.completionFor = { prompt ->
+            call++
+            val size = anchors(prompt).size
+            val text = (1..(if (call == 1) 4 else size)).joinToString("\n") { "$it || Kind Satz $call $it || Sentence $call $it || -" }
+            if (call == 1) Completion.tooLarge("Gemini took too long to answer.").copy(text = text, isCut = true) else Completion(text)
+        }
+        val progress = mutableListOf<Int>()
+
+        val sheet = (generator.generate(1, WorksheetOptions(count = 10)) { progress += it } as WorksheetResult.Ready).worksheet
+
+        assertEquals(10, sheet.sentences.size)
+        // Four kept from the first reply: twelve asked for in all, six then two more, and every line counted.
+        assertEquals(listOf(12, 6, 2), translator.prompts.map { anchors(it).size })
+        assertEquals(12, sheet.linesWritten)
+        // Counted up as the lines came, and never back down: the next request starts from the four, not from none.
+        assertEquals((1..10).toList(), progress)
     }
 
     @Test

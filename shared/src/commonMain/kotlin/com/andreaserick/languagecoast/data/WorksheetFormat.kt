@@ -217,12 +217,34 @@ fun buildWorksheetPrompt(
  * drops the number, the new words or both is still read (`sentence || translation`), as are numbering with
  * a dot, bullets, markdown and the prompt's brackets. Lines that can't be a sentence pair are dropped: one
  * side missing, both sides the same, or the format line itself; so are repeats.
+ *
+ * A sentence may itself start with a number: "17. mai er nasjonaldagen." In a line numbered in a field of its
+ * own ("4 || 17. mai er ...") the sentence is left whole; a number and a dot before the sentence are only read
+ * as the line's number when [isLineNumber] says so.
  */
 fun parseWorksheetResponse(text: String, anchors: List<WorksheetAnchor> = emptyList()): List<WorksheetSentence> =
     coalesceWrappedWorksheetLines(text.replace("```", "").replace("**", "").lines())
         .filter { it.contains("||") }
         .mapNotNull { line -> parseWorksheetLine(line, anchors) }
         .distinctBy { normalizedWords(it.targetText) }
+
+/** How many lines of [text] are lines of exercises as the parsers read them (with `||`), whether they pass or not. */
+internal fun exerciseLineCount(text: String): Int =
+    coalesceWrappedWorksheetLines(text.replace("```", "").replace("**", "").lines()).count { it.contains("||") }
+
+/**
+ * Whether the [number] before the sentence [rest] numbers the line ("3. Wir fahren morgen.") rather than
+ * being where the sentence starts ("17. mai er nasjonaldagen.", "5. juni er grundlovsdag."). Not when there
+ * are [anchors] and it is none of theirs, nor when the sentence goes on in lower case: a sentence starts with
+ * a capital in every language that has them, and a date's month in Norwegian or Danish doesn't. A German date
+ * ("1. Mai ist ein Feiertag.") with no number field before it can't be told from a line's number, and is read
+ * as one; a model that numbers its lines as asked ("3 || 1. Mai ...") keeps it whole.
+ */
+private fun isLineNumber(number: Int, rest: String, anchors: List<WorksheetAnchor>): Boolean {
+    if (anchors.isNotEmpty() && number > anchors.size) return false
+    val first = rest.firstOrNull() ?: return false
+    return !(first.isLetter() && first.isLowerCase())
+}
 
 /**
  * Rejoins long hard-sheet lines that a model wrapped across a line break: a continuation line starting
@@ -275,7 +297,7 @@ private fun parseWorksheetLine(line: String, anchors: List<WorksheetAnchor>): Wo
             parts = parts.drop(1)
         }
         // "3. sentence || translation"
-        leading != null -> {
+        leading != null && isLineNumber(leading.groupValues[1].toInt(), leading.groupValues[2], anchors) -> {
             number = leading.groupValues[1].toIntOrNull()
             parts = listOf(unwrapped(leading.groupValues[2].trim())) + parts.drop(1)
         }

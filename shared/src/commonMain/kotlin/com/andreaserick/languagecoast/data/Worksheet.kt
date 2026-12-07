@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import kotlinx.serialization.Serializable
 import kotlin.math.ln
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -126,7 +127,10 @@ data class Exercise(
  * @property direction Which way a translation sheet goes; a custom sheet has none.
  * @property brief For a [SheetKind.Custom] sheet, the learner's own words for what to practise.
  * @property forms The exercise forms a custom sheet may use; none (or all of them) leaves the mix to the model.
+ *
+ * Kept per coast between visits (see `SheetMemory.kt`), so a field added later needs a default.
  */
+@Serializable
 data class WorksheetOptions(
     val count: Int = WORKSHEET_DEFAULT_COUNT,
     val difficulty: WorksheetDifficulty = WorksheetDifficulty.Medium,
@@ -204,6 +208,32 @@ fun translationWritingLines(question: String, answer: String): Int {
 const val WORKSHEET_MIN_CARDS = 5
 
 /**
+ * A custom sheet needs only this many: its cards are only the words the model reaches for first, and the
+ * brief says what to practise.
+ */
+const val CUSTOM_SHEET_MIN_CARDS = 1
+
+/** The cards a sheet of [kind] needs at least. */
+fun worksheetMinCards(kind: SheetKind): Int = if (kind == SheetKind.Custom) CUSTOM_SHEET_MIN_CARDS else WORKSHEET_MIN_CARDS
+
+/**
+ * What is said under a finished sheet that has fewer exercises ([made]) than the [askedFor], or null when it
+ * has them all. It says honestly whose doing that was: [provider] may have written fewer lines than asked
+ * ([linesWritten] counts every line it wrote), or the app's checks may have left some out (a line in the
+ * wrong form, one that gave its answer away, a repeat). Blaming the provider for lines the checks dropped
+ * would send the learner to the wrong fix.
+ */
+fun shortSheetNote(made: Int, askedFor: Int, linesWritten: Int, provider: String, custom: Boolean): String? {
+    if (made >= askedFor) return null
+    val what = if (custom) "exercises" else "sentences"
+    return when {
+        linesWritten <= made -> "$provider wrote $made of the $askedFor $what you asked for."
+        linesWritten >= askedFor -> "Made $made of $askedFor: some of the $what $provider wrote didn't pass the checks."
+        else -> "Made $made of $askedFor: $provider wrote $linesWritten, and some of them didn't pass the checks."
+    }
+}
+
+/**
  * Words an easy sheet's sentence may use that are on none of the coast's cards before it counts as straying
  * from them; a harder sheet's may use more ([WorksheetDifficulty.newWords]). The prompt sets no number: a
  * sentence takes the words it needs to be natural, and lists them.
@@ -245,6 +275,8 @@ data class WorksheetSentence(
  * @property providerLabel The AI provider that wrote the sentences, named on the sheet.
  * @property cardCount How many cards the coast had, and on how many islands ([islandCount]).
  * @property exercises A custom sheet's exercises; a translation sheet has [sentences] instead.
+ * @property linesWritten How many lines of exercises the provider wrote in all, before the app's checks: when
+ *     it is more than [exerciseCount] on a short sheet, some of them didn't pass (see [shortSheetNote]).
  */
 data class Worksheet(
     val coastName: String,
@@ -256,7 +288,8 @@ data class Worksheet(
     val providerLabel: String,
     val cardCount: Int,
     val islandCount: Int,
-    val exercises: List<Exercise> = emptyList()
+    val exercises: List<Exercise> = emptyList(),
+    val linesWritten: Int = 0
 ) {
     /** Whether this is a custom sheet, made from a brief. */
     val isCustom: Boolean get() = options.kind == SheetKind.Custom

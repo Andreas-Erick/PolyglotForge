@@ -165,6 +165,12 @@ internal object SettingKeys {
      */
     fun worksheetBriefs(coastId: Int) = stringPreferencesKey("worksheet_briefs_$coastId")
 
+    /** The tasks of each coast's last custom sheets, by brief (see `SheetMemory.kt`); on this phone only, like the briefs. */
+    fun customSheetTasks(coastId: Int) = stringPreferencesKey("custom_sheet_tasks_$coastId")
+
+    /** The options each coast's practice sheet was last made with, so the form is as it was left; on this phone only. */
+    fun worksheetOptions(coastId: Int) = stringPreferencesKey("worksheet_options_$coastId")
+
     /** The secrets, in [SecretStore] by these keys' names. */
     // A getter: CLOUD_PROVIDERS reads these keys, so reading it while this object is set up would see nulls.
     val SECRET_KEYS: List<Preferences.Key<String>> get() = CLOUD_PROVIDERS.values.map { it.keyPreference } + HUGGING_FACE_TOKEN

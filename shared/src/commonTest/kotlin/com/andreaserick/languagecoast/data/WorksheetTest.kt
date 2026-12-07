@@ -259,6 +259,51 @@ class WorksheetTest {
     }
 
     @Test
+    fun aSentenceThatStartsWithADateKeepsItsDate() {
+        val reply = """
+            2 || 17. mai er nasjonaldagen. || The 17th of May is the national day.
+            17. mai feirer vi med is. || On the 17th of May we celebrate with ice cream.
+            5. juni er grundlovsdag. || The 5th of June is Constitution Day.
+            3 || 3. Oktober ist ein Feiertag. || The 3rd of October is a holiday.
+            1. 24. desember spiser vi ribbe. || On the 24th of December we eat pork ribs.
+            3. Der 1. Mai ist frei. || The 1st of May is a day off.
+        """.trimIndent()
+
+        val sentences = parseWorksheetResponse(reply, anchors)
+
+        assertEquals(
+            listOf(
+                "17. mai er nasjonaldagen.",
+                // No number field, and a month that goes on in lower case: the date is the sentence's.
+                "17. mai feirer vi med is.",
+                "5. juni er grundlovsdag.",
+                // Numbered in a field of its own, as asked: a German date stays whole too.
+                "3. Oktober ist ein Feiertag.",
+                // A line's number before a date: only the line's number comes off.
+                "24. desember spiser vi ribbe.",
+                "Der 1. Mai ist frei."
+            ),
+            sentences.map { it.targetText }
+        )
+        assertEquals(listOf(cards[0], null, null, cards[2], bill, cards[2]), sentences.map { it.card })
+        // A number beyond the prompt's cards is no line number of this reply: "12. Mai" is a date.
+        assertEquals("12. Mai ist mein Geburtstag.", parseWorksheetResponse("12. Mai ist mein Geburtstag. || The 12th of May is my birthday.", anchors).single().targetText)
+        // Without cards named in the prompt, a capital after the number still reads as a numbered list.
+        assertEquals("Wir fahren morgen.", parseWorksheetResponse("4. Wir fahren morgen. || We are leaving tomorrow.").single().targetText)
+    }
+
+    @Test
+    fun aShortSheetSaysWhetherTheProviderWroteTooFewOrTheChecksLeftSomeOut() {
+        assertNull(shortSheetNote(made = 10, askedFor = 10, linesWritten = 12, provider = "Claude", custom = true))
+        assertEquals("Claude wrote 6 of the 10 exercises you asked for.", shortSheetNote(6, 10, linesWritten = 6, provider = "Claude", custom = true))
+        assertEquals(
+            "Made 6 of 10: some of the sentences Gemini wrote didn't pass the checks.",
+            shortSheetNote(6, 10, linesWritten = 14, provider = "Gemini", custom = false)
+        )
+        assertEquals("Made 6 of 10: Claude wrote 8, and some of them didn't pass the checks.", shortSheetNote(6, 10, linesWritten = 8, provider = "Claude", custom = true))
+    }
+
+    @Test
     fun aHintAtTheEndOfTheTranslationIsSplitOff() {
         val sentences = parseWorksheetResponse(
             """
