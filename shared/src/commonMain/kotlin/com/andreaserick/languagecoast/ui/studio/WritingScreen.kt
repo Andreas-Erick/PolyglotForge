@@ -244,7 +244,7 @@ private fun EntryView(entry: JournalEntry, uiState: WritingUiState, language: St
                             enabled = !allSaved,
                             onClick = {
                                 viewModel.saveAllMistakes(review.mistakes) { keys, added ->
-                                    undo.show("${plural(added.size, "card")} saved to ${StudioIsland.Writing.emoji} ${StudioIsland.Writing.islandName}") {
+                                    undo.show("${plural(added.size, "card")} saved to ${StudioIsland.Writing.emoji} ${added.firstNotNullOfOrNull { it.islandName } ?: StudioIsland.Writing.islandName}") {
                                         viewModel.undoSaves(keys, added)
                                     }
                                 }
@@ -277,7 +277,7 @@ private fun EntryView(entry: JournalEntry, uiState: WritingUiState, language: St
                                     saved = uiState.isSaved(mistake),
                                     onSave = {
                                         viewModel.saveMistake(mistake) { added ->
-                                            undo.show(savedMessage(StudioIsland.Writing)) { viewModel.undoSaves(listOf(studioCardKey(mistake.right)), listOf(added)) }
+                                            undo.show(savedMessage(StudioIsland.Writing, added)) { viewModel.undoSaves(listOf(studioCardKey(mistake.right)), listOf(added)) }
                                         }
                                     }
                                 )

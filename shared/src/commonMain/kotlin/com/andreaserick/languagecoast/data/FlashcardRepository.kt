@@ -11,10 +11,14 @@ data class DeletedContent(
     val cards: List<Flashcard> = emptyList()
 )
 
-/** A card just saved by [FlashcardRepository.addFlashcard]; [createdIsland] is the island made for it, if any. */
+/**
+ * A card just saved by [FlashcardRepository.addFlashcard]; [createdIsland] is the island made for it, if any.
+ * [islandName] is the name of the island it went on, where the caller knows it.
+ */
 data class AddedCard(
     val card: Flashcard,
-    val createdIsland: LanguageIsland?
+    val createdIsland: LanguageIsland?,
+    val islandName: String? = null
 )
 
 /**

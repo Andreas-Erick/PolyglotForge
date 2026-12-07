@@ -1,5 +1,6 @@
 package com.andreaserick.languagecoast.data
 
+import com.andreaserick.languagecoast.ui.studio.savedMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -435,5 +436,12 @@ class StudioTest {
         assertEquals("The dog is small.", parseSentenceMeaning("MEANING: \"The dog is small.\""))
         assertEquals("The dog is small.", parseSentenceMeaning("The dog is small."))
         assertNull(parseSentenceMeaning(""))
+    }
+
+    @Test
+    fun theSavedMessageNamesTheIslandTheCardWentOn() {
+        val card = Flashcard(islandId = 7, nativeText = "The dog is small.", targetText = "Hunden er liten.")
+        assertEquals("Saved to ${StudioIsland.Reading.emoji} Reading (Studio)", savedMessage(StudioIsland.Reading, AddedCard(card, null, "Reading (Studio)")))
+        assertEquals("Saved to ${StudioIsland.Reading.emoji} ${StudioIsland.Reading.islandName}", savedMessage(StudioIsland.Reading, AddedCard(card, null)))
     }
 }

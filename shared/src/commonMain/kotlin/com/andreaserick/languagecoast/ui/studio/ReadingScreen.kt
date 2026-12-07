@@ -229,7 +229,7 @@ private fun Reader(uiState: ReadingUiState, language: String, viewModel: Reading
                     TextButton(
                         onClick = {
                             viewModel.saveSentence { added ->
-                                undo.show(savedMessage(StudioIsland.Reading)) { viewModel.undoSave(added) }
+                                undo.show(savedMessage(StudioIsland.Reading, added)) { viewModel.undoSave(added) }
                             }
                         },
                         enabled = !saved && !uiState.savingSentence

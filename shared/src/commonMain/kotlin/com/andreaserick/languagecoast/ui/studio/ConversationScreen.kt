@@ -214,7 +214,7 @@ private fun Chat(uiState: ConversationUiState, title: String, subtitle: String, 
                     canSave = uiState.canSave(index),
                     onSave = {
                         viewModel.saveTurn(index) { added ->
-                            undo.show(savedMessage(StudioIsland.Conversation)) { viewModel.undoSave(added) }
+                            undo.show(savedMessage(StudioIsland.Conversation, added)) { viewModel.undoSave(added) }
                         }
                     }
                 )

@@ -88,16 +88,17 @@ suspend fun saveStudioCard(
     val island = studioIslandOf(studio, islands, storedId)
     val key = studioCardKey(targetText)
     if (island != null && flashcards.observeCards(island.islandId).first().any { studioCardKey(it.targetText) == key }) return null
+    val islandName = island?.name ?: freeStudioIslandName(studio, islands)
     val added = flashcards.addFlashcard(
         coastId = coastId,
         nativeText = nativeText.trim(),
         targetText = targetText.trim(),
-        category = island?.name ?: freeStudioIslandName(studio, islands),
+        category = islandName,
         emoji = studio.emoji,
         note = note?.trim()?.takeIf { it.isNotEmpty() }
     )
     if (added.card.islandId != storedId) settings.setStudioIslandId(coastId, studio, added.card.islandId)
-    return added
+    return added.copy(islandName = islandName)
 }
 
 /**
@@ -143,8 +144,8 @@ suspend fun <T : Any> AskAi.askWhole(
 /** Whether the AI provider picked in Settings runs on the phone, and so is asked for less; false if it can't be asked. */
 suspend fun AskAi.runsOnPhone(): Boolean = (connect() as? AiConnection.Ready)?.capacity?.runsOnPhone == true
 
-/** What the snackbar says once a card is saved from a studio. */
-fun savedMessage(island: StudioIsland) = "Saved to ${island.emoji} ${island.islandName}"
+/** What the snackbar says once [added] is saved from [studio]: the island it really went on, be it "Reading (Studio)". */
+fun savedMessage(studio: StudioIsland, added: AddedCard) = "Saved to ${studio.emoji} ${added.islandName ?: studio.islandName}"
 
 /** A quiet line that the AI provider is working, with a spinner. Read out by screen readers. */
 @Composable
