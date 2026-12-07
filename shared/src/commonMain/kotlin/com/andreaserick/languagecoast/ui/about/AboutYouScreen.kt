@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -208,16 +209,23 @@ private fun BasicsCard(
         @Composable
         fun Pair(heading: String, first: String, second: String) {
             Text(heading, style = MaterialTheme.typography.labelMedium, color = TextSecondary, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf(first, second).forEach { placeholder ->
-                    DraftField(
-                        saved = fillers[placeholder].orEmpty(),
-                        onChange = { onChange(placeholder, it) },
-                        label = profileShortLabel(placeholder),
-                        example = profileExample(placeholder),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
+            @Composable
+            fun Field(placeholder: String, modifier: Modifier) = DraftField(
+                saved = fillers[placeholder].orEmpty(),
+                onChange = { onChange(placeholder, it) },
+                label = profileShortLabel(placeholder),
+                example = profileExample(placeholder),
+                singleLine = true,
+                modifier = modifier
+            )
+            // Side by side each field is under half a phone wide; at a large text size its label and example would be cut off.
+            if (LocalDensity.current.fontScale > 1.3f) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf(first, second).forEach { placeholder -> Field(placeholder, Modifier.fillMaxWidth()) }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf(first, second).forEach { placeholder -> Field(placeholder, Modifier.weight(1f)) }
                 }
             }
         }

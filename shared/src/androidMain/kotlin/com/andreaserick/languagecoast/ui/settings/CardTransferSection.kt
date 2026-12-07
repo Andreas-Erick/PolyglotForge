@@ -352,12 +352,18 @@ private fun ImportDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onImport, enabled = cards.isNotEmpty() && !isImporting) {
-                Text(if (isImporting) "Importing…" else "Import", color = SunlitText, style = MaterialTheme.typography.labelMedium)
+            TextButton(
+                onClick = onImport,
+                enabled = cards.isNotEmpty() && !isImporting,
+                colors = ButtonDefaults.textButtonColors(contentColor = SunlitText)
+            ) {
+                Text(if (isImporting) "Importing…" else "Import", style = MaterialTheme.typography.labelMedium)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isImporting) { Text("Cancel", color = TextPrimary, style = MaterialTheme.typography.labelMedium) }
+            TextButton(onClick = onDismiss, enabled = !isImporting, colors = ButtonDefaults.textButtonColors(contentColor = TextPrimary)) {
+                Text("Cancel", style = MaterialTheme.typography.labelMedium)
+            }
         }
     )
 }

@@ -3,8 +3,10 @@ package com.andreaserick.languagecoast.ui.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,6 +53,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.andreaserick.languagecoast.data.CloudProvider
 import com.andreaserick.languagecoast.data.TranslationProvider
@@ -172,6 +176,8 @@ internal fun KeySetupSheet(cloud: CloudProvider, uiState: SettingsUiState, viewM
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 // Paste beside Save, not under it: the two are done one after the other, and Save is the main one.
+                // Half a phone is narrow, so the padding is trimmed and a label at large text ends in an ellipsis.
+                val halfButtonPadding = PaddingValues(horizontal = 12.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     CoastSecondaryButton(
                         onClick = {
@@ -183,22 +189,24 @@ internal fun KeySetupSheet(cloud: CloudProvider, uiState: SettingsUiState, viewM
                                 pasteNote = "Pasted. Check that it is the whole key, then tap Save."
                             }
                         },
+                        contentPadding = halfButtonPadding,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = ButtonHeight)
                     ) {
                         Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Paste")
+                        Text("Paste", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     CoastButton(
                         onClick = { save(input) },
                         enabled = canSave,
+                        contentPadding = halfButtonPadding,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = ButtonHeight)
                     ) {
-                        Text("Save")
+                        Text("Save", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -219,9 +227,16 @@ private fun SetupStep(number: Int, title: String, detail: String, content: @Comp
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(
             contentAlignment = Alignment.Center,
+            // At least 28dp and always square, so a larger text size grows the circle instead of clipping the number.
             modifier = Modifier
-                .size(28.dp)
                 .background(Sunlit, CircleShape)
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    val side = maxOf(placeable.width, placeable.height)
+                    layout(side, side) { placeable.place((side - placeable.width) / 2, (side - placeable.height) / 2) }
+                }
+                .defaultMinSize(minWidth = 28.dp, minHeight = 28.dp)
+                .padding(2.dp)
                 .clearAndSetSemantics {}
         ) {
             Text("$number", color = OnSunlit, style = MaterialTheme.typography.labelLarge)

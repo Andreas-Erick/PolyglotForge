@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.andreaserick.languagecoast.data.DeviceHardwareProfile
@@ -472,7 +473,10 @@ internal fun ModelRecommendationCard(
     }
 }
 
-/** The button that starts a model download: one line, never clipped, with the accent only for the best match. */
+/**
+ * The button that starts a model download, with the accent only for the best match. A long label ("Needs a Hugging
+ * Face access code") takes a second line on a narrow phone rather than being cut off.
+ */
 @Composable
 internal fun DownloadButton(label: String, enabled: Boolean, primary: Boolean, onClick: () -> Unit, detail: String? = null) {
     CoastButton(
@@ -486,7 +490,17 @@ internal fun DownloadButton(label: String, enabled: Boolean, primary: Boolean, o
     ) {
         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        if (detail == null) Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) else ButtonLabel(label, detail)
+        if (detail == null) {
+            Text(
+                label,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+        } else {
+            ButtonLabel(label, detail)
+        }
     }
 }
 

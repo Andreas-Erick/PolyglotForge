@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.andreaserick.languagecoast.ui.theme.Amber
 import com.andreaserick.languagecoast.ui.theme.LocalLegacyDesign
 import com.andreaserick.languagecoast.ui.theme.Sunlit
+import com.andreaserick.languagecoast.ui.theme.TextPrimary
 import com.andreaserick.languagecoast.ui.theme.WaveLineColor
 
 /**
@@ -35,7 +36,7 @@ fun CombProgress(
     modifier: Modifier = Modifier,
     bars: Int = 30,
     height: Dp = 16.dp,
-    empty: Color = Color.White.copy(alpha = 0.10f)
+    empty: Color = TextPrimary.copy(alpha = 0.12f)
 ) {
     val clamped = progress.coerceIn(0f, 1f)
     if (!LocalLegacyDesign.current) {

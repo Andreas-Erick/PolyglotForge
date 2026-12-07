@@ -30,6 +30,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.exclude
@@ -129,6 +131,7 @@ import com.andreaserick.languagecoast.ui.island.IslandScreen
 import com.andreaserick.languagecoast.ui.mycoast.MyCoastScreen
 import com.andreaserick.languagecoast.ui.search.SearchScreen
 import com.andreaserick.languagecoast.ui.settings.AiSharingPrompt
+import com.andreaserick.languagecoast.ui.settings.SETTINGS_FOCUS_TRANSLATION
 import com.andreaserick.languagecoast.ui.settings.SettingsScreen
 import com.andreaserick.languagecoast.ui.study.StudyScreen
 import com.andreaserick.languagecoast.ui.theme.LanguageCoastTheme
@@ -384,9 +387,21 @@ private fun AppContent() {
                     }
                 }
             ) { innerPadding ->
+                val railShown = useRail && !inStudySession
+                // The rail pads itself by the start system-bar inset, so the screens beside it leave that side out.
+                val layoutDirection = LocalLayoutDirection.current
+                val contentPadding = if (railShown) {
+                    PaddingValues(
+                        top = innerPadding.calculateTopPadding(),
+                        end = innerPadding.calculateEndPadding(layoutDirection),
+                        bottom = innerPadding.calculateBottomPadding()
+                    )
+                } else {
+                    innerPadding
+                }
                 Row(modifier = Modifier.fillMaxSize()) {
                     AnimatedVisibility(
-                        visible = useRail && !inStudySession,
+                        visible = railShown,
                         enter = if (reducedMotion) EnterTransition.None else expandHorizontally(tween(TRANSITION_MILLIS)),
                         exit = if (reducedMotion) ExitTransition.None else shrinkHorizontally(tween(TRANSITION_MILLIS))
                     ) {
@@ -421,7 +436,7 @@ private fun AppContent() {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .padding(innerPadding)
+                        .padding(contentPadding)
                         .consumeWindowInsets(innerPadding)
                         .imePadding()
                 ) {
@@ -504,7 +519,7 @@ private fun AppContent() {
                                     )
                                 },
                                 onOpenSettings = {
-                                    navController.navigate(SettingsScreenRoute()) {
+                                    navController.navigate(SettingsScreenRoute(SETTINGS_FOCUS_TRANSLATION)) {
                                         popUpTo(navController.graph.startDestinationId) { saveState = true }
                                         launchSingleTop = true
                                     }
