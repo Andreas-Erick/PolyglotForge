@@ -139,6 +139,7 @@ fun CoastSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
     CoastButton(
@@ -146,6 +147,7 @@ fun CoastSecondaryButton(
         modifier = modifier,
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(containerColor = SurfaceRaised, contentColor = TextPrimary),
+        contentPadding = contentPadding,
         content = content
     )
 }
@@ -324,13 +326,17 @@ fun coastChipColors() = FilterChipDefaults.filterChipColors(
     selectedLabelColor = TextPrimary
 )
 
-/** A chip border that only exists to satisfy the API: chips are told apart by their fill. */
+/**
+ * The picked chip of a group gets a thin sunlit outline, as on [SegmentedSwitch]: the tinted fill alone is too close
+ * to the unpicked one to tell apart. Unpicked chips stay borderless.
+ */
 @Composable
 fun coastChipBorder(enabled: Boolean, selected: Boolean) = FilterChipDefaults.filterChipBorder(
     enabled = enabled,
     selected = selected,
     borderColor = Color.Transparent,
-    selectedBorderColor = Color.Transparent
+    selectedBorderColor = Sunlit.copy(alpha = 0.5f),
+    selectedBorderWidth = 1.dp
 )
 
 /**

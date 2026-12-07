@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +25,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.andreaserick.languagecoast.data.Rank
 import com.andreaserick.languagecoast.data.rankProgress
 import com.andreaserick.languagecoast.ui.components.CombProgress
@@ -78,8 +81,8 @@ fun RankSheet(streak: Int, bestStreak: Int, onDismiss: () -> Unit) {
             val next = progress.next
             if (next != null) {
                 Spacer(modifier = Modifier.height(18.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Next: ${next.title}", style = MaterialTheme.typography.titleSmall)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Next: ${next.title}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     Text("${plural(progress.daysToGo, "day")} to go", style = MaterialTheme.typography.bodyMedium.tabular, color = TextSecondary)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -122,16 +125,30 @@ private fun RankTile(rank: Rank, streak: Int, bestStreak: Int, current: Boolean,
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 6.dp, vertical = 12.dp)) {
             RankMedal(rank = rank, size = 88.dp, locked = !earned, animated = current)
             Spacer(modifier = Modifier.height(6.dp))
-            Text(rank.title, style = MaterialTheme.typography.titleSmall, color = if (earned) TextPrimary else TextSecondary, maxLines = 1)
+            // A tile is about 88dp of text wide on a phone, too narrow for "Cartographer" or "1095 days to go" at full size.
+            val titleStyle = MaterialTheme.typography.titleSmall
+            Text(
+                rank.title,
+                style = titleStyle,
+                color = if (earned) TextPrimary else TextSecondary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = titleStyle.fontSize),
+                overflow = TextOverflow.Ellipsis
+            )
+            val noteStyle = MaterialTheme.typography.bodySmall.tabular
             Text(
                 text = when {
                     current -> "Your rank"
                     earned -> "Earned"
                     else -> "${plural(rank.days - streak, "day")} to go"
                 },
-                style = MaterialTheme.typography.bodySmall.tabular,
+                style = noteStyle,
                 color = if (current) SunlitText else TextSecondary,
-                maxLines = 1
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = noteStyle.fontSize),
+                overflow = TextOverflow.Ellipsis
             )
             Text(rank.span, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
         }

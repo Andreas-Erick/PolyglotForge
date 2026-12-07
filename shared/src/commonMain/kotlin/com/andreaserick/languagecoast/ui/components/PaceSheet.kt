@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,7 +79,10 @@ fun PaceOptions(pace: Pace, waiting: Int, onPick: (Pace) -> Unit, modifier: Modi
                             color = TextSecondary
                         )
                     }
-                    if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = SunlitText, modifier = Modifier.size(20.dp))
+                    // The check's room is kept on every row, so picking one doesn't re-wrap its text.
+                    Box(modifier = Modifier.padding(start = 12.dp).size(20.dp)) {
+                        if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = SunlitText, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
         }

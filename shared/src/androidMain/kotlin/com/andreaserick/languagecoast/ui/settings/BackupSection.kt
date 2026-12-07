@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -176,12 +177,14 @@ private fun RestoreDialog(summary: BackupSummary, isRestoring: Boolean, onRestor
             }
         },
         confirmButton = {
-            TextButton(onClick = onRestore, enabled = !isRestoring) {
-                Text(if (isRestoring) "Restoring…" else "Restore", color = CoralText, style = MaterialTheme.typography.labelMedium)
+            TextButton(onClick = onRestore, enabled = !isRestoring, colors = ButtonDefaults.textButtonColors(contentColor = CoralText)) {
+                Text(if (isRestoring) "Restoring…" else "Restore", style = MaterialTheme.typography.labelMedium)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isRestoring) { Text("Cancel", color = TextPrimary, style = MaterialTheme.typography.labelMedium) }
+            TextButton(onClick = onDismiss, enabled = !isRestoring, colors = ButtonDefaults.textButtonColors(contentColor = TextPrimary)) {
+                Text("Cancel", style = MaterialTheme.typography.labelMedium)
+            }
         }
     )
 }

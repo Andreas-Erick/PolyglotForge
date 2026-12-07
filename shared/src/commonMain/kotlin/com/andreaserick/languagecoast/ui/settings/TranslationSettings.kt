@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.andreaserick.languagecoast.data.CLOUD_PROVIDERS
 import com.andreaserick.languagecoast.data.CloudProvider
@@ -85,6 +86,7 @@ import com.andreaserick.languagecoast.ui.theme.TextSecondary
  * @param check How asking the provider whether it accepts the saved key went, if it was asked.
  * @param onWalkThrough Opens the guided setup, offered next to "Get a key" while no key is saved; null for none.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ApiKeySection(
     title: String,
@@ -127,7 +129,8 @@ internal fun ApiKeySection(
     Hint(hint)
     if (warning != null) Hint(warning)
     if (getUrl != null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        // Wraps at a large text size rather than squeezing the second link.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             SettingsLink("Get ${if (shortNoun.first().lowercaseChar() in "aeiou") "an" else "a"} $shortNoun") { openLink(getUrl) }
             // For someone who has never made a key: the same page, with each step on it said in turn.
             if (onWalkThrough != null && savedKey.isEmpty()) SettingsLink("Walk me through it", onClick = onWalkThrough)
@@ -352,14 +355,18 @@ internal fun ProviderChips(providers: List<TranslationProvider>, picked: Transla
                 onClick = { onPick(provider) },
                 label = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(provider.label, style = MaterialTheme.typography.labelMedium)
+                        Text(provider.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                         if (provider == RECOMMENDED_PROVIDER) {
                             Spacer(modifier = Modifier.width(6.dp))
                             // Quieter than the name, in the chip's own colour, so it reads right picked or not.
+                            // At a large text size it ends in an ellipsis instead of wrapping beside the name.
                             Text(
                                 RECOMMENDED_NOTE,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = LocalContentColor.current.copy(alpha = 0.78f)
+                                color = LocalContentColor.current.copy(alpha = 0.78f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                         }
                     }
