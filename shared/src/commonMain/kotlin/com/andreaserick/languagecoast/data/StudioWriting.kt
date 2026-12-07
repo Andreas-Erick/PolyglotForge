@@ -85,8 +85,17 @@ val JOURNAL_PROMPTS: Map<Level, List<String>> = mapOf(
 /** The longest journal entry the AI provider is asked to correct in one go. */
 const val JOURNAL_ENTRY_LIMIT = 2_000
 
+/**
+ * The longest entry a model on the phone is asked to correct: its answer holds the entry again, corrected, and its
+ * mistakes, in [LOCAL_AI_MAX_OUTPUT_TOKENS]. A longer one ran out of room before the last mistake.
+ */
+const val JOURNAL_ENTRY_LIMIT_ON_PHONE = 600
+
 /** The most mistakes a correction lists; past that a learner learns little from more. */
 const val JOURNAL_MAX_MISTAKES = 8
+
+/** The most mistakes a model on the phone is asked for, so its answer fits; see [JOURNAL_ENTRY_LIMIT_ON_PHONE]. */
+const val JOURNAL_MAX_MISTAKES_ON_PHONE = 4
 
 /**
  * One mistake in an entry.
@@ -94,7 +103,7 @@ const val JOURNAL_MAX_MISTAKES = 8
  * @property wrong The part as the learner wrote it.
  * @property right How to write it.
  * @property meaning What [right] means, in the learner's language: a card's front.
- * @property why Why, in a short sentence in the learner's language.
+ * @property why Why, in a short sentence in the learner's language; empty if the model didn't say.
  */
 data class JournalMistake(val wrong: String, val right: String, val meaning: String, val why: String)
 
@@ -104,11 +113,21 @@ data class JournalReview(
     val meaning: String?,
     val mistakes: List<JournalMistake>,
     val praise: String?
-)
+) {
+    /**
+     * Whether the teacher changed [entry] but no mistake could be read from the answer: the list is then missing,
+     * not empty, and "no mistakes" would be untrue.
+     */
+    fun mistakesUnread(entry: String): Boolean = mistakes.isEmpty() && !sameMessage(corrected, entry, caseSensitive = true)
+}
 
 private val JOURNAL_LABELS = listOf("CORRECTED", "MEANING", "MISTAKE", "PRAISE")
 
-/** The prompt that has a teacher correct [entry], written at [level] in answer to [prompt] (null: free writing). */
+/**
+ * The prompt that has a teacher correct [entry], written at [level] in answer to [prompt] (null: free writing).
+ * [onPhone] asks for less, so the answer fits what a model on the phone writes: no translation of the whole entry,
+ * and at most [JOURNAL_MAX_MISTAKES_ON_PHONE] mistakes.
+ */
 fun buildJournalReviewPrompt(
     entry: String,
     prompt: String?,
@@ -116,7 +135,8 @@ fun buildJournalReviewPrompt(
     nativeLanguage: String,
     targetLanguage: String,
     region: String?,
-    wording: Wording
+    wording: Wording,
+    onPhone: Boolean = false
 ): String = buildString {
     val language = studioLanguage(targetLanguage, region)
     appendLine("You are a kind, precise teacher of $language. A learner at level ${level.label} (${level.title}) whose native language is $nativeLanguage wrote this journal entry${if (prompt != null) " in answer to \"$prompt\"" else ""}:")
@@ -133,22 +153,59 @@ fun buildJournalReviewPrompt(
     appendLine()
     appendLine("Format your EXACT response like this (no other text):")
     appendLine("CORRECTED: [the whole corrected entry in $targetLanguage]")
-    appendLine("MEANING: [what the entry says, in $nativeLanguage]")
+    if (!onPhone) appendLine("MEANING: [what the entry says, in $nativeLanguage]")
     appendLine("MISTAKE: [the wrong words, exactly as the learner wrote them] || [the corrected words] || [what the corrected words mean, in $nativeLanguage] || [why, in one short $nativeLanguage sentence]")
-    appendLine("(one MISTAKE line for each mistake, the most important first, at most $JOURNAL_MAX_MISTAKES; write MISTAKE: NONE if there are none)")
+    val most = if (onPhone) JOURNAL_MAX_MISTAKES_ON_PHONE else JOURNAL_MAX_MISTAKES
+    appendLine("(one MISTAKE line for each mistake, the most important first, at most $most; write MISTAKE: NONE if there are none)")
     append("PRAISE: [one short sentence in $nativeLanguage about something the learner did well]")
 }
 
-/** Reads a reply to [buildJournalReviewPrompt]; null without a corrected entry. */
+/**
+ * Reads a reply to [buildJournalReviewPrompt]; null without a corrected entry. Mistakes are read however a model
+ * lists them: one MISTAKE line each, numbered or not, or bullets under one MISTAKES heading; their parts split by
+ * "||", " | ", "→" or "->"; and without the "why" if it left that out.
+ */
 fun parseJournalReview(text: String): JournalReview? {
     val answer = LabelledAnswer.parse(text, JOURNAL_LABELS)
     val corrected = answer["CORRECTED"] ?: return null
-    val mistakes = answer.all("MISTAKE").mapNotNull { line ->
-        val parts = line.replace('\n', ' ').split("||").map { it.trim().trim('[', ']', '"').trim() }
-        if (parts.size < 4 || parts[1].isEmpty() || parts[2].isEmpty()) return@mapNotNull null
-        // A "mistake" that changes nothing teaches nothing.
-        if (sameMessage(parts[0], parts[1])) return@mapNotNull null
+    val mistakes = mistakeLines(answer.all("MISTAKE")).mapNotNull { line ->
+        val parts = line.split(MISTAKE_SEPARATOR).map { it.trim().trim('[', ']', '"', '“', '”', '„').trim() }
+        if (parts.size < 3 || parts[1].isEmpty() || parts[2].isEmpty()) return@mapNotNull null
+        // A "mistake" that changes nothing teaches nothing; one that only fixes a capital letter does.
+        if (sameMessage(parts[0], parts[1], caseSensitive = true)) return@mapNotNull null
         JournalMistake(wrong = parts[0], right = parts[1], meaning = parts[2], why = parts.drop(3).joinToString(" ").trim())
     }.distinctBy { it.wrong to it.right }.take(JOURNAL_MAX_MISTAKES)
     return JournalReview(corrected = corrected, meaning = answer["MEANING"], mistakes = mistakes, praise = answer["PRAISE"])
+}
+
+/**
+ * Whether [text] is a whole reply to [buildJournalReviewPrompt]: one that can be read and reached its last line,
+ * PRAISE. A model on the phone doesn't say when it ran out of room, and a correction cut off in the middle would
+ * pass for one with fewer mistakes.
+ */
+fun isWholeJournalReview(text: String): Boolean =
+    parseJournalReview(text) != null && LabelledAnswer.parse(text, JOURNAL_LABELS).has("PRAISE")
+
+// Arrows are turned into "||" first, so "ich bin → bin ich | I went" splits like the format asked for.
+private val MISTAKE_SEPARATOR = Regex("\\s*\\|\\|\\s*|\\s+\\|\\s+")
+private val MISTAKE_ARROW = Regex("\\s*(?:→|->|=>)\\s*")
+private val LIST_MARK = Regex("^(?:[-*•]+|\\d+[.)])\\s*")
+
+/**
+ * The MISTAKE [values] as one line per mistake, arrows turned into "||". A value can hold several (bullets under a
+ * MISTAKES heading); a line without a separator carries on the mistake before it, as a wrapped "why" does.
+ */
+private fun mistakeLines(values: List<String>): List<String> {
+    val lines = ArrayList<String>()
+    for (value in values) {
+        var startsNew = true
+        for (raw in value.lines()) {
+            val line = raw.trim().replace(LIST_MARK, "").replace(MISTAKE_ARROW, " || ")
+            if (line.isEmpty()) continue
+            if (startsNew || MISTAKE_SEPARATOR.containsMatchIn(line)) lines += line
+            else lines[lines.lastIndex] = lines.last() + " " + line
+            startsNew = false
+        }
+    }
+    return lines
 }

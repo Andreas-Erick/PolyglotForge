@@ -88,6 +88,27 @@ data class ConversationTurn(
 /** How many earlier lines each turn is sent with; older ones are left out to keep the prompt short. */
 const val CONVERSATION_MEMORY = 16
 
+/**
+ * How many characters of earlier lines a model on the phone is sent at most, newest first: it reads a short prompt
+ * only, and sixteen long lines would fill it.
+ */
+const val CONVERSATION_MEMORY_CHARS_ON_PHONE = 3_000
+
+/**
+ * The last of [turns] to send with a prompt: at most [CONVERSATION_MEMORY], and with [maxChars] only as many of the
+ * newest as fit in that many characters (always the newest one).
+ */
+internal fun recentTurns(turns: List<ConversationTurn>, maxChars: Int? = null): List<ConversationTurn> {
+    val recent = turns.takeLast(CONVERSATION_MEMORY)
+    if (maxChars == null) return recent
+    var used = 0
+    val kept = recent.asReversed().takeWhile { turn ->
+        used += turn.spoken.length
+        used <= maxChars
+    }
+    return recent.takeLast(kept.size.coerceAtLeast(minOf(1, recent.size)))
+}
+
 /** The longest message a learner can send in one go. */
 const val CONVERSATION_MESSAGE_LIMIT = 600
 
@@ -98,7 +119,8 @@ private val CONVERSATION_LABELS = listOf("CORRECTED", "NOTE", "REPLY", "MEANING"
 
 /**
  * The prompt for the partner's next line in [scenario], at [level], after [turns]. The last turn, if the
- * learner's, is checked; with no turns the partner opens the scene.
+ * learner's, is checked; with no turns the partner opens the scene. [historyChars] caps the earlier lines sent by
+ * length too (see [CONVERSATION_MEMORY_CHARS_ON_PHONE]).
  */
 fun buildConversationPrompt(
     scenario: Scenario,
@@ -107,7 +129,8 @@ fun buildConversationPrompt(
     targetLanguage: String,
     region: String?,
     wording: Wording,
-    turns: List<ConversationTurn>
+    turns: List<ConversationTurn>,
+    historyChars: Int? = null
 ): String = buildString {
     val language = studioLanguage(targetLanguage, region)
     val learnerMessage = turns.lastOrNull()?.takeIf { it.speaker == Speaker.Learner }
@@ -124,7 +147,7 @@ fun buildConversationPrompt(
     // How the learner speaks of themselves, so a correction doesn't "fix" the forms they chose.
     speakerRule(wording, targetLanguage).takeIf { it.isNotEmpty() }?.let { appendLine(it) }
     appendLine()
-    val earlier = (if (learnerMessage != null) turns.dropLast(1) else turns).takeLast(CONVERSATION_MEMORY)
+    val earlier = recentTurns(if (learnerMessage != null) turns.dropLast(1) else turns, historyChars)
     if (earlier.isNotEmpty()) {
         appendLine("The conversation so far:")
         earlier.forEach { turn -> appendLine("${if (turn.speaker == Speaker.Partner) "You" else "Learner"}: ${turn.spoken}") }
@@ -139,7 +162,12 @@ fun buildConversationPrompt(
     } else {
         appendLine("The learner just said: \"${learnerMessage.text.trim()}\"")
         appendLine()
-        appendLine("First check the learner's message. If it has mistakes in spelling, grammar, word choice or word order, or sounds unnatural, give it corrected (keep their wording wherever it is right) and say in one short $nativeLanguage sentence what was wrong. If they wrote in $nativeLanguage, or mixed it in, give how to say it in $targetLanguage and write \"This is how to say it.\" in $nativeLanguage as the note. If the message is correct and natural, write NONE for both. Small slips of capitalisation or a missing final full stop are not mistakes.")
+        appendLine("First check the learner's message. If it has mistakes in spelling, grammar, word choice or word order, or sounds unnatural, give it corrected (keep their wording wherever it is right) and say in one short $nativeLanguage sentence what was wrong. If they wrote in $nativeLanguage, or mixed it in, give how to say it in $targetLanguage and write \"This is how to say it.\" in $nativeLanguage as the note. If the message is correct and natural, write NONE for both.")
+        appendLine("Only fix real mistakes and phrasing no native speaker would use. Don't rewrite a correct message into a more advanced one: keep the learner's level and words.")
+        appendLine(
+            if (capitalsAreGrammar(targetLanguage)) "In $targetLanguage capital letters are grammar: a noun written in lower case is a mistake. A missing final full stop is not."
+            else "Small slips of capitalisation or a missing final full stop are not mistakes."
+        )
         appendLine("Then reply in character.")
         appendLine()
         appendLine("Format your EXACT response like this (no other text):")
@@ -150,11 +178,23 @@ fun buildConversationPrompt(
     }
 }
 
-/** Reads a reply to [buildConversationPrompt]; null without a reply. A correction equal to the message is none. */
-fun parseConversationReply(text: String, learnerMessage: String?): ConversationReply? {
+/**
+ * Whether [text] is a whole reply to [buildConversationPrompt]: it reached MEANING, the last line asked for. A model
+ * on the phone doesn't say when it ran out of room, and a reply cut off mid-line would read as a whole one.
+ */
+fun isWholeConversationReply(text: String): Boolean = LabelledAnswer.parse(text, CONVERSATION_LABELS).has("MEANING")
+
+/**
+ * Reads a reply to [buildConversationPrompt]; null without a reply. A correction equal to the message is none (in
+ * [targetLanguage]'s terms: a German noun's capital letter is a correction; see [capitalsAreGrammar]), and so is
+ * one that only says there is none ("NONE – your message is correct").
+ */
+fun parseConversationReply(text: String, learnerMessage: String?, targetLanguage: String? = null): ConversationReply? {
     val answer = LabelledAnswer.parse(text, CONVERSATION_LABELS)
     val reply = answer["REPLY"] ?: return null
-    val corrected = answer["CORRECTED"]?.takeIf { learnerMessage == null || !sameMessage(it, learnerMessage) }
+    val corrected = answer["CORRECTED"]?.takeIf {
+        learnerMessage == null || !sameMessage(it, learnerMessage, caseSensitive = capitalsAreGrammar(targetLanguage))
+    }
     return ConversationReply(
         reply = reply,
         meaning = answer["MEANING"],
@@ -163,9 +203,12 @@ fun parseConversationReply(text: String, learnerMessage: String?): ConversationR
     )
 }
 
-/** Whether two messages say the same once capitalisation, spacing and the final punctuation are set aside. */
-internal fun sameMessage(a: String, b: String): Boolean {
-    fun norm(s: String) = s.trim().trimEnd('.', '!', '?', '。', ' ').replace(Regex("\\s+"), " ").lowercase()
+/**
+ * Whether two messages say the same once spacing and the final punctuation are set aside, and capitalisation
+ * too unless [caseSensitive].
+ */
+internal fun sameMessage(a: String, b: String, caseSensitive: Boolean = false): Boolean {
+    fun norm(s: String) = s.trim().trimEnd('.', '!', '?', '。', ' ').replace(Regex("\\s+"), " ").let { if (caseSensitive) it else it.lowercase() }
     return norm(a) == norm(b)
 }
 
@@ -179,13 +222,14 @@ fun buildReplyIdeasPrompt(
     nativeLanguage: String,
     targetLanguage: String,
     region: String?,
-    turns: List<ConversationTurn>
+    turns: List<ConversationTurn>,
+    historyChars: Int? = null
 ): String = buildString {
     appendLine("A learner of ${studioLanguage(targetLanguage, region)} at level ${level.label} (${level.title}) is in a role-play. Their native language is $nativeLanguage.")
     appendLine("The scene: ${scenario.situation}")
     appendLine()
     appendLine("The conversation so far:")
-    turns.takeLast(CONVERSATION_MEMORY).forEach { turn -> appendLine("${if (turn.speaker == Speaker.Partner) "Partner" else "Learner"}: ${turn.spoken}") }
+    recentTurns(turns, historyChars).forEach { turn -> appendLine("${if (turn.speaker == Speaker.Partner) "Partner" else "Learner"}: ${turn.spoken}") }
     appendLine()
     appendLine("Suggest three different things the learner could say next, each one short sentence of ${level.writing}.")
     appendLine("Format your EXACT response like this (no other text):")

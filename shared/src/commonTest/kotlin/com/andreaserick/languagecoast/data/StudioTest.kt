@@ -52,6 +52,67 @@ class StudioTest {
     }
 
     @Test
+    fun theLevelCountsOnlyCardsTheLearnerRemembers() {
+        fun card(stability: Double?) = WorksheetSourceCard(1, "Food", "t", "n", stability = stability, lastReviewed = if (stability != null) 0L else null)
+        // Seen once (even a big deck clicked through) counts for nothing; a card that holds a week counts.
+        val cards = List(5_000) { card(1.5) } + List(10) { card(null) } + List(STUDIO_A2_FROM_LEARNED) { card(STUDIO_REMEMBERED_STABILITY_DAYS) }
+        assertEquals(STUDIO_A2_FROM_LEARNED, rememberedCardCount(cards))
+        assertEquals(Level.A2, studioLevelFor(rememberedCardCount(cards)))
+    }
+
+    @Test
+    fun aValueThatSaysThereIsNoneIsNoValue() {
+        listOf(
+            "NONE", "None.", "none – your message is correct", "None - the sentence is fine", "NONE (correct)", "(none)",
+            "*None*", "N/A", "n/a.", "None needed", "No correction needed.", "No corrections necessary", "No mistakes!",
+            "Nothing to correct", "Correct!", "-", "—", "...", "Keine.", "keine – alles richtig", "Ingen.", "Inget – meningen är rätt.",
+            "Ei.", "Nada.", "Aucune.", "- none"
+        ).forEach { assertTrue(isNoValue(it), it) }
+        listOf(
+            "Quiero un café, por favor.", "Keine Sorge, ich komme morgen.", "Ei, kiitos.", "Nada más, gracias.", "Ingen fara!",
+            "None of my friends came.", "Correcting is hard.", "Nadal jest zimno."
+        ).forEach { assertFalse(isNoValue(it), it) }
+        // A story may well start with "Nichts." or "Nada.": a long or multi-line value is never "none".
+        assertFalse(isNoValue("Nada.\nEl pueblo estaba en silencio."))
+    }
+
+    @Test
+    fun numberedAndPluralLabelsAreRead() {
+        val answer = LabelledAnswer.parse("1. MISTAKE: a || b || c\nMistake 2: d || e || f\n**Mistake #3**: g || h || i\nMISTAKES: j || k || l", listOf("MISTAKE"))
+        assertEquals(listOf("a || b || c", "d || e || f", "g || h || i", "j || k || l"), answer.all("MISTAKE"))
+    }
+
+    @Test
+    fun aLabelSaidToHaveNoValueIsStillSeen() {
+        val answer = LabelledAnswer.parse("CORRECTED: NONE\nREPLY: Hola", listOf("CORRECTED", "REPLY", "MEANING"))
+        assertNull(answer["CORRECTED"])
+        assertTrue(answer.has("CORRECTED"))
+        assertFalse(answer.has("MEANING"))
+    }
+
+    @Test
+    fun aStudioFindsItsOwnIslandNotATopicWithItsName() {
+        val ownReading = LanguageIsland(islandId = 1, coastId = 1, name = "Reading", emoji = "📚")
+        val made = LanguageIsland(islandId = 2, coastId = 1, name = "Reading (Studio)", emoji = "📖")
+        val islands = listOf(ownReading, made)
+        assertEquals(made, studioIslandOf(StudioIsland.Reading, islands, storedId = 2))
+        // Without an ID kept, the learner's "Reading" isn't taken for the studio's: its emoji isn't the studio's.
+        assertNull(studioIslandOf(StudioIsland.Reading, listOf(ownReading), storedId = null))
+        assertEquals("Reading (Studio)", freeStudioIslandName(StudioIsland.Reading, listOf(ownReading)))
+        assertEquals("Reading (Studio 2)", freeStudioIslandName(StudioIsland.Reading, islands))
+        // Cards saved before the IDs were kept are found by the studio's name and emoji.
+        val legacy = LanguageIsland(islandId = 3, coastId = 1, name = "Journal", emoji = "✍️")
+        assertEquals(legacy, studioIslandOf(StudioIsland.Writing, listOf(legacy), storedId = null))
+        assertEquals("Journal", freeStudioIslandName(StudioIsland.Writing, listOf(ownReading)))
+    }
+
+    @Test
+    fun aCardKeyIgnoresCaseSpacingAndTheFinalStop() {
+        assertEquals(studioCardKey("Quiero  un café."), studioCardKey(" quiero un café "))
+        assertFalse(studioCardKey("Quiero un café") == studioCardKey("Quiero un té"))
+    }
+
+    @Test
     fun aRepeatedLabelKeepsEveryValue() {
         val answer = LabelledAnswer.parse("IDEA: a\nIDEA: b\nidea: c", listOf("IDEA"))
         assertEquals(listOf("a", "b", "c"), answer.all("IDEA"))
@@ -137,6 +198,57 @@ class StudioTest {
     }
 
     @Test
+    fun aCorrectionThatOnlySaysItIsRightIsNone() {
+        listOf(
+            "CORRECTED: NONE – your message is correct\nNOTE: None needed.\nREPLY: ¡Perfecto!\nMEANING: Perfect!",
+            "**CORRECTED:** (none)\n**NOTE:** N/A\n**REPLY:** ¡Perfecto!\n**MEANING:** Perfect!",
+            "CORRECTED: No correction needed.\nNOTE: -\nREPLY: ¡Perfecto!\nMEANING: Perfect!",
+            "CORRECTED: Ninguna.\nNOTE: Ninguna.\nREPLY: ¡Perfecto!\nMEANING: Perfect!"
+        ).forEach { text ->
+            val reply = parseConversationReply(text, "Quiero un café, por favor.", "Spanish")
+            assertNotNull(reply, text)
+            // Never shown as "Better:", saved as a card, or sent back as what the learner said.
+            assertNull(reply.corrected, text)
+            assertNull(reply.note, text)
+            assertEquals("Quiero un café, por favor.", ConversationTurn(Speaker.Learner, "Quiero un café, por favor.", corrected = reply.corrected).spoken)
+        }
+    }
+
+    @Test
+    fun aGermanNounsCapitalIsACorrectionButNotElsewhere() {
+        val german = parseConversationReply("CORRECTED: Ich habe einen Hund.\nNOTE: Nouns start with a capital.\nREPLY: Wie heißt er?\nMEANING: What's his name?", "Ich habe einen hund", "German")
+        assertEquals("Ich habe einen Hund.", german?.corrected)
+        val spanish = parseConversationReply("CORRECTED: Tengo un perro.\nNOTE: Capital letter.\nREPLY: ¿Cómo se llama?\nMEANING: What's its name?", "tengo un perro", "Spanish")
+        assertNull(spanish?.corrected)
+        assertTrue("a noun written in lower case is a mistake" in buildConversationPrompt(cafe, Level.A1, "English", "German", null, Wording.Unspecified, listOf(ConversationTurn(Speaker.Learner, "hallo"))))
+        assertTrue("Small slips of capitalisation" in buildConversationPrompt(cafe, Level.A1, "English", "Spanish", null, Wording.Unspecified, listOf(ConversationTurn(Speaker.Learner, "hola"))))
+    }
+
+    @Test
+    fun theCheckDoesNotRewriteACorrectMessageUpwards() {
+        val prompt = buildConversationPrompt(cafe, Level.A1, "English", "Spanish", null, Wording.Unspecified, listOf(ConversationTurn(Speaker.Learner, "hola")))
+        assertTrue("Don't rewrite a correct message into a more advanced one" in prompt)
+    }
+
+    @Test
+    fun aReplyThatStopsBeforeItsMeaningIsNotWhole() {
+        assertTrue(isWholeConversationReply("CORRECTED: NONE\nNOTE: NONE\nREPLY: ¡Claro!\nMEANING: Sure!"))
+        assertFalse(isWholeConversationReply("CORRECTED: Una tostada, por favor.\nNOTE: Tostada is feminine.\nREPLY: ¡Claro! ¿Con mante"))
+    }
+
+    @Test
+    fun aModelOnThePhoneGetsTheNewestLinesThatFit() {
+        val turns = (1..12).map { ConversationTurn(if (it % 2 == 0) Speaker.Learner else Speaker.Partner, "line $it " + "x".repeat(400)) }
+        val prompt = buildConversationPrompt(cafe, Level.A2, "English", "Spanish", null, Wording.Unspecified, turns + ConversationTurn(Speaker.Learner, "last"), historyChars = CONVERSATION_MEMORY_CHARS_ON_PHONE)
+        assertTrue(": line 12 " in prompt)
+        assertFalse(": line 1 " in prompt)
+        assertTrue(recentTurns(turns, CONVERSATION_MEMORY_CHARS_ON_PHONE).sumOf { it.spoken.length } <= CONVERSATION_MEMORY_CHARS_ON_PHONE)
+        // One line longer than the cap is still sent: the partner must know what was said last.
+        assertEquals(1, recentTurns(listOf(ConversationTurn(Speaker.Partner, "y".repeat(5_000))), CONVERSATION_MEMORY_CHARS_ON_PHONE).size)
+        assertEquals(12, recentTurns(turns).size)
+    }
+
+    @Test
     fun aReplyWithoutALineIsUnreadable() {
         assertNull(parseConversationReply("CORRECTED: NONE\nNOTE: NONE", "hola"))
     }
@@ -190,7 +302,116 @@ class StudioTest {
         assertNull(parseJournalReview("MEANING: no correction here"))
     }
 
+    @Test
+    fun mistakesAreReadHoweverTheyAreListed() {
+        val expected = listOf(
+            JournalMistake("ich bin", "bin ich", "I went", "The verb comes second."),
+            JournalMistake("in Kino", "ins Kino", "to the cinema", "")
+        )
+        val replies = mapOf(
+            "numbered labels" to """
+                CORRECTED: Gestern bin ich ins Kino gegangen.
+                MEANING: Yesterday I went to the cinema.
+                1. MISTAKE: ich bin || bin ich || I went || The verb comes second.
+                2. MISTAKE: in Kino || ins Kino || to the cinema
+                PRAISE: Nice!
+            """,
+            "label with a number" to """
+                **CORRECTED:** Gestern bin ich ins Kino gegangen.
+                **Mistake 1:** "ich bin" || "bin ich" || "I went" || The verb comes second.
+                **Mistake #2:** in Kino || ins Kino || to the cinema ||
+                **PRAISE:** Nice!
+            """,
+            "a heading with bullets" to """
+                CORRECTED: Gestern bin ich ins Kino gegangen.
+                MISTAKES:
+                - ich bin | bin ich | I went | The verb
+                  comes second.
+                - in Kino | ins Kino | to the cinema
+                PRAISE: Nice!
+            """,
+            "arrows" to """
+                CORRECTED: Gestern bin ich ins Kino gegangen.
+                MISTAKE: ich bin → bin ich | I went | The verb comes second.
+                MISTAKE: in Kino -> ins Kino || to the cinema
+                PRAISE: Nice!
+            """
+        )
+        replies.forEach { (style, text) ->
+            val review = parseJournalReview(text.trimIndent())
+            assertNotNull(review, style)
+            assertEquals(expected, review.mistakes, style)
+        }
+    }
+
+    @Test
+    fun aMistakeThatOnlyFixesACapitalIsKept() {
+        val review = parseJournalReview("CORRECTED: Ich habe einen Hund.\nMISTAKE: hund || Hund || dog || Nouns start with a capital.\nPRAISE: Good.")
+        assertEquals(listOf("Hund"), review?.mistakes?.map { it.right })
+    }
+
+    @Test
+    fun aCorrectionWithoutReadableMistakesDoesNotSayThereWereNone() {
+        val entry = "Gestern ich bin ins Kino gegangen."
+        val unlisted = parseJournalReview("CORRECTED: Gestern bin ich ins Kino gegangen.\nMISTAKE: the word order was wrong\nPRAISE: Good.")
+        assertNotNull(unlisted)
+        assertTrue(unlisted.mistakesUnread(entry))
+        val clean = parseJournalReview("CORRECTED: Gestern ich bin ins Kino gegangen\nMISTAKE: None needed.\nPRAISE: Good.")
+        assertNotNull(clean)
+        assertTrue(clean.mistakes.isEmpty())
+        assertFalse(clean.mistakesUnread(entry))
+    }
+
+    @Test
+    fun aCorrectionCutOffBeforeItsPraiseIsNotWhole() {
+        val whole = "CORRECTED: Gestern bin ich ins Kino gegangen.\nMISTAKE: ich bin || bin ich || I went || Word order.\nPRAISE: Good."
+        assertTrue(isWholeJournalReview(whole))
+        assertTrue(isWholeJournalReview("CORRECTED: Alles gut.\nMISTAKE: NONE\nPRAISE: NONE"))
+        // It reads (one mistake), but the model ran out of room in the middle of the list.
+        val cut = "CORRECTED: Gestern bin ich ins Kino gegangen.\nMISTAKE: ich bin || bin ich || I went || Word order.\nMISTAKE: in Kino || ins"
+        assertNotNull(parseJournalReview(cut))
+        assertFalse(isWholeJournalReview(cut))
+        assertFalse(isWholeJournalReview("CORRECTED: Gestern bin ich ins Ki"))
+    }
+
+    @Test
+    fun aModelOnThePhoneIsAskedForAShorterReview() {
+        val phone = buildJournalReviewPrompt("Hallo.", null, Level.A1, "English", "German", null, Wording.Unspecified, onPhone = true)
+        assertFalse("MEANING:" in phone)
+        assertTrue("at most $JOURNAL_MAX_MISTAKES_ON_PHONE" in phone)
+        val cloud = buildJournalReviewPrompt("Hallo.", null, Level.A1, "English", "German", null, Wording.Unspecified)
+        assertTrue("MEANING:" in cloud)
+        assertTrue("at most $JOURNAL_MAX_MISTAKES" in cloud)
+    }
+
     // --- Reading ---
+
+    @Test
+    fun aStoryPromptSaysWhichCardsAreStudiedAndWhichNew() {
+        val prompt = buildStoryPrompt(Level.A1, StoryLength.Short, null, listOf("Der Hund schläft."), "English", "German", null, newSentences = listOf("Die Katze spielt.", "Der Hund schläft."))
+        assertTrue("has studied these sentences" in prompt)
+        assertTrue("not studied yet" in prompt)
+        assertFalse("knows" in prompt)
+        // A studied sentence isn't listed again as new.
+        assertEquals(1, Regex("Der Hund schläft").findAll(prompt).count())
+        val onlyNew = buildStoryPrompt(Level.A1, StoryLength.Short, null, emptyList(), "English", "German", null, newSentences = listOf("Die Katze spielt."))
+        assertFalse("has studied" in onlyNew)
+        assertTrue("The learner are about" !in onlyNew)
+    }
+
+    @Test
+    fun aStoryThatStopsMidSentenceIsNotWhole() {
+        assertTrue(isWholeStory("TITLE: Der Hund\nTEXT: Max ist ein Hund.\n\nEr ist klein."))
+        assertTrue(isWholeStory("TITLE: Der Hund\nTEXT: „Komm her!“, ruft Anna. „Max!“"))
+        assertFalse(isWholeStory("TITLE: Der Hund\nTEXT: Max ist ein Hund.\n\nEr läuft in den"))
+        assertFalse(isWholeStory("TITLE: Nur ein Titel"))
+    }
+
+    @Test
+    fun aModelOnThePhoneIsNotOfferedTheLongStory() {
+        assertEquals(StoryLength.entries, StoryLength.offered(onPhone = false))
+        assertEquals(listOf(StoryLength.Short, StoryLength.Medium), StoryLength.offered(onPhone = true))
+    }
 
     @Test
     fun aStoryPromptUsesTheLearnersSentences() {
