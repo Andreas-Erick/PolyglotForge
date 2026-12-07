@@ -14,9 +14,12 @@ import kotlinx.coroutines.flow.first
  * What asking came to: [value] read from the answer, or [error] in words for the user.
  *
  * @property isTooLarge The request was more than the model could answer in the time or room it has; asking for less
- *     can go through (see [Completion.tooLarge]).
+ *     can go through (see [Completion.tooLarge]). It may come with a [value], read from the lines that came whole,
+ *     when the caller took a cut answer.
+ * @property isCut The answer stopped before the model was done ([Completion.isCut]): [value] was read from part of it.
+ *     A reply that is only right when whole (a correction, a story) should be turned down; see [AiConnection.Ready.ask].
  */
-data class AiReply<out T : Any>(val value: T?, val error: String?, val isTooLarge: Boolean = false) {
+data class AiReply<out T : Any>(val value: T?, val error: String?, val isTooLarge: Boolean = false, val isCut: Boolean = false) {
     companion object {
         fun failed(message: String): AiReply<Nothing> = AiReply(null, message)
     }
@@ -49,11 +52,16 @@ sealed interface AiConnection {
          * @param waitWhileBusy Whether a provider that turns the request away only for now (a per-minute limit,
          *     or it is overloaded) is asked again after the wait it names: for work that sends many requests in a row.
          * @param onPartialText Gets the answer so far as lines of it arrive, from a provider that streams.
+         * @param whole What to do with an answer that was cut short ([Completion.isCut]). [CutAnswer.Flag] (the
+         *     default) reads it and says so in [AiReply.isCut], except one that ran out of time, which fails as
+         *     too large; [CutAnswer.Keep] reads every cut answer, for work that takes each line on its own;
+         *     [CutAnswer.Refuse] turns every cut answer down with [cutShort], for one that is only right whole.
          */
         suspend fun <T : Any> ask(
             prompt: String,
             waitWhileBusy: Boolean = false,
             onPartialText: ((String) -> Unit)? = null,
+            whole: CutAnswer = CutAnswer.Flag,
             parse: (String) -> T?
         ): AiReply<T> {
             val send: suspend () -> Completion =
@@ -62,7 +70,15 @@ sealed interface AiConnection {
             // An empty answer, or one of nothing but formatting, is no answer, not one that couldn't be read.
             val text = completion.text?.takeIf { it.replace("```", "").replace("**", "").isNotBlank() }
                 ?: return AiReply(null, completion.errorMessage ?: noAnswer(provider), isTooLarge = completion.isTooLarge)
-            return parse(text)?.let { AiReply(it, null) } ?: AiReply(null, unreadable(provider))
+            if (completion.isCut) {
+                when (whole) {
+                    CutAnswer.Refuse -> return AiReply(null, cutShort(provider), isTooLarge = completion.isTooLarge, isCut = true)
+                    CutAnswer.Flag -> if (completion.isTooLarge) return AiReply(null, completion.errorMessage ?: cutShort(provider), isTooLarge = true)
+                    CutAnswer.Keep -> Unit
+                }
+            }
+            return parse(text)?.let { AiReply(it, null, isTooLarge = completion.isTooLarge, isCut = completion.isCut) }
+                ?: AiReply(null, if (completion.isCut) cutShort(provider) else unreadable(provider), isTooLarge = completion.isTooLarge, isCut = completion.isCut)
         }
     }
 }
@@ -88,6 +104,13 @@ class AskAi(private val translator: Translator, private val settings: SettingsRe
             is AiConnection.Ready -> connection.ask(prompt, parse = parse)
         }
 }
+
+/** What [AiConnection.Ready.ask] does with an answer that stopped before the model was done; see its `whole`. */
+enum class CutAnswer { Flag, Keep, Refuse }
+
+/** What the user is told when [provider]'s answer stopped before it was done and can't be used in part. */
+fun cutShort(provider: TranslationProvider): String =
+    "${provider.label}'s answer was cut off before it was done. Try again, or ask for something shorter."
 
 /** What the user is told when on-device translation is asked something it can't do. */
 const val ON_DEVICE_CANNOT_ANSWER = "On-device translation only translates. Pick an AI provider in Settings for this."

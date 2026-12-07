@@ -61,6 +61,33 @@ class AskAiTest {
     }
 
     @Test
+    fun aCutAnswerIsFlaggedKeptOrRefusedAsTheCallerAsks() = runTest {
+        val connection = ai.connect() as AiConnection.Ready
+
+        // Ran out of room: read, and said to be cut.
+        translator.completion = Completion("line one\nline two", isCut = true)
+        val flagged = connection.ask("Hi") { it }
+        assertEquals("line one\nline two", flagged.value)
+        assertTrue(flagged.isCut)
+
+        // An answer that is only right whole is turned down, with a reason that says why.
+        val refused = connection.ask("Hi", whole = CutAnswer.Refuse) { it }
+        assertNull(refused.value)
+        assertEquals(cutShort(TranslationProvider.Gemini), refused.error)
+
+        // Ran out of time with lines that came whole: a failure as before, unless the caller takes each line on its own.
+        translator.completion = Completion.tooLarge("Too slow.").copy(text = "line one", isCut = true)
+        val timedOut = connection.ask("Hi") { it }
+        assertNull(timedOut.value)
+        assertEquals("Too slow.", timedOut.error)
+        assertTrue(timedOut.isTooLarge)
+        val kept = connection.ask("Hi", whole = CutAnswer.Keep) { it }
+        assertEquals("line one", kept.value)
+        assertTrue(kept.isTooLarge)
+        assertTrue(kept.isCut)
+    }
+
+    @Test
     fun aBusyProviderIsWaitedOutOnlyWhenAsked() = runTest {
         val answers = ArrayDeque(listOf(Completion.busy("Busy.", 20), Completion.busy("Busy.", 300), Completion("Hallo")))
         translator.completionFor = { answers.removeFirst() }

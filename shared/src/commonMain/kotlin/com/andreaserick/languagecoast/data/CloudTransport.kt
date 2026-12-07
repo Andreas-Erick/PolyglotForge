@@ -73,7 +73,7 @@ internal fun answerOutcome(providerName: String, text: String, ending: Ending): 
             else -> Completion.failure("$providerName returned an empty answer. Try again or pick another model.")
         }
     }
-    return Completion(whole.trim())
+    return Completion(whole.trim(), isCut = cut)
 }
 
 /**
@@ -110,6 +110,9 @@ internal abstract class StreamedAnswer(private val providerName: String, private
 
     /** The answer's text as it is handed over at the end; a provider whose models think out loud leaves that out. */
     protected open fun finalText(text: String): String = text
+
+    /** The lines that have come whole so far, for an answer cut short; blank if none has. */
+    fun wholeLines(): String = finalText(text.toString()).substringBeforeLast('\n', missingDelimiterValue = "").trim()
 
     /** Whether the provider has said how the answer ends, or that it failed: nothing more is to come. */
     val hasEnded: Boolean get() = ending != null || failure != null
@@ -222,7 +225,11 @@ internal class CloudTransport(private val client: HttpClient) {
                             // too, it holds however the networking behaves; an answer that has ended is kept.
                             if (pastTimeLimit() && !stream.hasEnded) {
                                 logError(TAG, "$name took too long to answer: still streaming at the time limit")
-                                return@execute Attempt.Done(Completion.tooLarge(tookTooLongMessage(name)))
+                                // The lines that came whole are kept, as for an answer that ran out of room: a
+                                // sheet's batch may already hold most of what it asked for.
+                                val lines = stream.wholeLines()
+                                val tooLong = Completion.tooLarge(tookTooLongMessage(name))
+                                return@execute Attempt.Done(if (lines.isBlank()) tooLong else tooLong.copy(text = lines, isCut = true))
                             }
                         }
                         val completion = stream.completion()

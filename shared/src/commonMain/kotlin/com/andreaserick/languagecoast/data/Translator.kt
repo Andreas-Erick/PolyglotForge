@@ -38,7 +38,13 @@ data class Completion(
     val errorMessage: String? = null,
     val retryAfterSeconds: Int? = null,
     /** The request was more than the model could answer in the time or the room it has; see [tooLarge]. */
-    val isTooLarge: Boolean = false
+    val isTooLarge: Boolean = false,
+    /**
+     * The answer stopped before the model said it was done (it ran out of room or time, or the stream broke
+     * off): [text] holds only the lines that came whole. Work that reads every line on its own (a batch of
+     * sheet exercises) can use them; an answer that is only right when whole (a correction, a story) can't.
+     */
+    val isCut: Boolean = false
 ) {
     val isSuccess: Boolean get() = text != null
 

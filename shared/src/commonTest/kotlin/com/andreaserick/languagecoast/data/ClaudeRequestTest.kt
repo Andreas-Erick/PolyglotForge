@@ -100,6 +100,9 @@ class ClaudeRequestTest {
         // Cut off in the middle of the second line: a half translation must not get onto a sheet.
         val partly = streamed(text("1 || Wo ist der Bahnhof? || Where is the station?\\n2 || Guten Morgen! || Good mor"), stopped("max_tokens"))
         assertEquals("1 || Wo ist der Bahnhof? || Where is the station?", partly.text)
+        // And it says it is part of an answer, so work that needs a whole one can turn it down.
+        assertTrue(partly.isCut)
+        assertFalse(streamed(text("a\\nb"), stopped("end_turn")).isCut)
 
         // All the room went on thinking: nothing was written. Asking for less can go through; asking again can't.
         val nothing = streamed(stopped("max_tokens"))
