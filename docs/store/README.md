@@ -205,6 +205,17 @@ AI can make mistakes. Every card can be checked and edited, and answers to your 
 • The number of cards due on a language's review button can be read again.
 ```
 
+**What's new in 5.2.0** (draft for the Google Play release notes and the GitHub Release; 486 of 500 characters):
+
+```text
+• The Studio says when an AI answer was cut off or couldn't be read, instead of showing part of it.
+• Journal mistakes no longer go missing, and a correct message is no longer "corrected".
+• Your journal draft and sheet options are kept when you leave.
+• Practice sheets keep finished exercises when a request times out, and repeat less.
+• New words fill a sheet only when your studied ones run out.
+• Buttons and labels fit on small phones and with large text.
+```
+
 **Version 3.0 in one paragraph** (for anyone who asks what the 3.x line added):
 
 ```text
