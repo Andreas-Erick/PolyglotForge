@@ -205,7 +205,7 @@ AI can make mistakes. Every card can be checked and edited, and answers to your 
 • The number of cards due on a language's review button can be read again.
 ```
 
-**What's new in 5.2.0** (draft for the Google Play release notes and the GitHub Release; 486 of 500 characters):
+**What's new in 5.2.0** (draft for the Google Play release notes and the GitHub Release; 461 of 500 characters):
 
 ```text
 • The Studio says when an AI answer was cut off or couldn't be read, instead of showing part of it.
