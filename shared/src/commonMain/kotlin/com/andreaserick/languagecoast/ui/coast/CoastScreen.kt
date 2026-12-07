@@ -4,6 +4,7 @@ import com.andreaserick.languagecoast.ui.components.isTwoColumn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -440,7 +441,8 @@ fun IslandCard(
             }
         }
         // Tapping the card studies it; both actions are spelled out so "see the cards" isn't hidden in the ⋮ menu.
-        Row(
+        // A narrow card or a large font puts "Cards" on a second line rather than clipping it.
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             // Pulled back by the buttons' own padding, so "Study" lines up with the island's name.
             modifier = Modifier.fillMaxWidth().offset(x = (-8).dp).padding(top = 2.dp)

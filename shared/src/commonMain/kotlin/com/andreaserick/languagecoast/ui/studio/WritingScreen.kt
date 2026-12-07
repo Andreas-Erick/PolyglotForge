@@ -2,12 +2,14 @@ package com.andreaserick.languagecoast.ui.studio
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -101,7 +103,8 @@ private fun Journal(uiState: WritingUiState, subtitle: String, language: String,
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(prompt, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 }
-                Row {
+                // Wraps when both don't fit; pulled back by the buttons' own padding, so their text lines up with the prompt.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.offset(x = (-12).dp)) {
                     TextButton(onClick = { viewModel.nextPrompt() }) { Text(if (prompt != null) "Another prompt" else "Give me a prompt") }
                     if (prompt != null) TextButton(onClick = { viewModel.writeFreely() }) { Text("Write freely") }
                 }
@@ -240,8 +243,10 @@ private fun EntryView(entry: JournalEntry, uiState: WritingUiState, language: St
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = ScreenMargin, end = ScreenMargin - 8.dp)) {
                         Text(plural(review.mistakes.size, "mistake"), style = MaterialTheme.typography.titleMedium, color = TextPrimary, modifier = Modifier.weight(1f))
                         val allSaved = review.mistakes.all { uiState.isSaved(it) }
+                        // At most half the row, so a large font can't squeeze the title out.
                         TextButton(
                             enabled = !allSaved,
+                            modifier = Modifier.weight(1f, fill = false),
                             onClick = {
                                 viewModel.saveAllMistakes(review.mistakes) { keys, added ->
                                     undo.show("${plural(added.size, "card")} saved to ${StudioIsland.Writing.emoji} ${added.firstNotNullOfOrNull { it.islandName } ?: StudioIsland.Writing.islandName}") {
@@ -249,7 +254,7 @@ private fun EntryView(entry: JournalEntry, uiState: WritingUiState, language: St
                                     }
                                 }
                             }
-                        ) { Text(if (allSaved) "All saved" else "Save all as cards") }
+                        ) { Text(if (allSaved) "All saved" else "Save all as cards", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
                 review.mistakes.forEachIndexed { index, mistake ->

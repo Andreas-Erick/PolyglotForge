@@ -967,8 +967,11 @@ private fun ColumnScope.WorksheetProgress(state: WorksheetUiState, cardCount: In
                 "Asking ${provider.label} (planning longer ${if (state.options.kind == SheetKind.Custom) "exercises" else "sentences"} takes a moment)…"
             else -> "Asking ${provider.label}…"
         },
-        style = MaterialTheme.typography.bodyMedium,
+        // Tabular figures, so the countdown holds its width; two lines kept, so the count, bar and Cancel
+        // below don't jump as these lines swap.
+        style = MaterialTheme.typography.bodyMedium.tabular,
         color = TextSecondary,
+        minLines = 2,
         modifier = Modifier.padding(top = 16.dp)
     )
     val unit = if (state.options.kind == SheetKind.Custom) "exercise" else "sentence"
