@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -132,7 +133,8 @@ internal fun StudyModeRow(
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                // As tall as the direction button it stands in for, so the card doesn't shift when the mode changes.
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).wrapContentHeight()
             )
         } else {
             TextButton(

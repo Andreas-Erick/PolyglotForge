@@ -894,9 +894,9 @@ private fun AboutYouInvite(onOpen: () -> Unit, onDismiss: () -> Unit) {
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onDismiss) { Text("Not now", style = MaterialTheme.typography.labelMedium, color = TextSecondary) }
-            TextButton(onClick = onOpen) { Text("Answer a few questions", style = MaterialTheme.typography.labelMedium, color = SunlitText) }
+        Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onDismiss) { Text("Not now", style = MaterialTheme.typography.labelMedium, color = TextSecondary, maxLines = 1, softWrap = false) }
+            TextButton(onClick = onOpen, modifier = Modifier.weight(1f, fill = false)) { Text("Answer a few questions", style = MaterialTheme.typography.labelMedium, color = SunlitText) }
         }
     }
 }
@@ -1528,9 +1528,10 @@ private fun GettingStartedCard(
         ChecklistStep(done = steps.translationReady, text = if (steps.translationReady) "Translation works" else "Set up translation", onClick = onSetUpTranslation)
         ChecklistStep(done = steps.studied, text = "Finish your first session", onClick = null)
         ChecklistStep(done = steps.backedUp, text = "Back up your cards once", detail = "They're saved on this phone only.", onClick = onBackUp)
-        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onHowItWorks) { Text("New here? See how it works", style = MaterialTheme.typography.labelMedium, color = SunlitText) }
-            TextButton(onClick = onHide) { Text("Hide", style = MaterialTheme.typography.labelMedium, color = TextSecondary) }
+        Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            // The long link gives way under large text, so "Hide" keeps its one line.
+            TextButton(onClick = onHowItWorks, modifier = Modifier.weight(1f, fill = false)) { Text("New here? See how it works", style = MaterialTheme.typography.labelMedium, color = SunlitText) }
+            TextButton(onClick = onHide) { Text("Hide", style = MaterialTheme.typography.labelMedium, color = TextSecondary, maxLines = 1, softWrap = false) }
         }
     }
 }
@@ -1781,6 +1782,7 @@ private fun BatchSheet(
                     }
                     ContentCard(padding = PaddingValues(vertical = 4.dp, horizontal = 4.dp)) {
                         batch.sentences.forEachIndexed { index, sentence ->
+                            if (index > 0) HorizontalDivider(color = SurfaceRaised, modifier = Modifier.padding(horizontal = 12.dp))
                             // The row is the tick box: one stop for a screen reader, which hears the sentence and whether it is ticked.
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1797,7 +1799,7 @@ private fun BatchSheet(
                                     enabled = batch.saved == null,
                                     colors = CheckboxDefaults.colors(checkedColor = Sunlit, checkmarkColor = OnSunlit, uncheckedColor = TextSecondary)
                                 )
-                                Text(sentence.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                Text(sentence.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
                             }
                         }
                     }

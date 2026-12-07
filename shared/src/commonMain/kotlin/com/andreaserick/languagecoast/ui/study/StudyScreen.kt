@@ -759,11 +759,16 @@ fun FlipStudyView(
                     }
 
                     // Long sentences scroll inside the card instead of being cut off.
+                    // The insets grow with the label above and the hint below, so large text doesn't run under them.
+                    val typography = MaterialTheme.typography
+                    val (textTop, textBottom) = with(LocalDensity.current) {
+                        (36.dp + typography.labelMedium.lineHeight.toDp()) to (22.dp + typography.bodySmall.lineHeight.toDp())
+                    }
                     Box(
                         contentAlignment = if (compact) Alignment.TopStart else Alignment.CenterStart,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(top = 56.dp, bottom = 40.dp)
+                            .padding(top = textTop, bottom = textBottom)
                     ) {
                         Column(
                             modifier = Modifier
@@ -886,7 +891,7 @@ private fun SwipeLabel(offset: Float, thresholdPx: Float) {
 @Composable
 internal fun GradeButtons(intervals: Map<Grade, Int>, onGrade: (Grade) -> Unit) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)

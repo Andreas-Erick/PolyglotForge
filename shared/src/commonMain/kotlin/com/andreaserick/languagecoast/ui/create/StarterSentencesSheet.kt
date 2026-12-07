@@ -201,7 +201,7 @@ internal fun StarterSentencesSheet(
                                 text = sentence,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (onCoast) TextSecondary else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f).padding(vertical = if (onCoast) 12.dp else 0.dp)
+                                modifier = Modifier.weight(1f).padding(vertical = 12.dp)
                             )
                         }
                         if (isTicked) {
