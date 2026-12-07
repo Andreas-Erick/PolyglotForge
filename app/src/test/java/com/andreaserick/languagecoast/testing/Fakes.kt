@@ -33,6 +33,10 @@ import com.andreaserick.languagecoast.data.Translator
 import com.andreaserick.languagecoast.data.Worksheet
 import com.andreaserick.languagecoast.data.WorksheetHistory
 import com.andreaserick.languagecoast.data.rememberBrief
+import com.andreaserick.languagecoast.data.BriefTasks
+import com.andreaserick.languagecoast.data.WorksheetOptions
+import com.andreaserick.languagecoast.data.recentCustomTasks
+import com.andreaserick.languagecoast.data.rememberCustomTasks
 import com.andreaserick.languagecoast.data.WorksheetPdf
 import com.andreaserick.languagecoast.data.WorksheetPrinter
 import com.andreaserick.languagecoast.data.WorksheetSourceCard
@@ -445,6 +449,19 @@ class FakeSettingsRepository : SettingsRepository {
     override fun journalDraft(coastId: Int): Flow<String> = storedJournalDrafts.map { it[coastId].orEmpty() }
     override suspend fun setJournalDraft(coastId: Int, text: String) {
         storedJournalDrafts.update { if (text.isBlank()) it - coastId else it + (coastId to text) }
+    }
+
+    val storedCustomTasks = MutableStateFlow<Map<Int, List<BriefTasks>>>(emptyMap())
+    override fun customSheetTasks(coastId: Int, brief: String): Flow<List<String>> =
+        storedCustomTasks.map { recentCustomTasks(it[coastId].orEmpty(), brief) }
+    override suspend fun recordCustomSheetTasks(coastId: Int, brief: String, tasks: List<String>) {
+        storedCustomTasks.update { all -> all + (coastId to rememberCustomTasks(all[coastId].orEmpty(), brief, tasks)) }
+    }
+
+    val storedWorksheetOptions = MutableStateFlow<Map<Int, WorksheetOptions>>(emptyMap())
+    override fun worksheetOptions(coastId: Int): Flow<WorksheetOptions?> = storedWorksheetOptions.map { it[coastId] }
+    override suspend fun setWorksheetOptions(coastId: Int, options: WorksheetOptions) {
+        storedWorksheetOptions.update { it + (coastId to options) }
     }
 
     val storedWorksheetHistory = MutableStateFlow<Map<Int, WorksheetHistory>>(emptyMap())

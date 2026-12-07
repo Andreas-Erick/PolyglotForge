@@ -45,12 +45,16 @@ import com.andreaserick.languagecoast.data.providerAwaitingPermission
 import com.andreaserick.languagecoast.data.routeFor
 import com.andreaserick.languagecoast.speech.Speaker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -64,12 +68,18 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
+/** How long after the last change a practice sheet's options are kept for the next visit. */
+private const val OPTIONS_SAVE_DELAY_MILLIS = 500L
+
 /**
  * The coast's practice sheet: what the user picked for it, and how making it is going.
  *
  * @property written Sentences the AI provider has written so far, while [isCreating].
+ * @property waitSeconds While [isCreating], the seconds left of a wait for a provider that is busy or at its
+ *     per-minute limit; 0 when there is no wait.
  * @property pdf The finished sheet, until the user starts another.
  * @property sentenceCount How many sentences or exercises [pdf] has, which can be fewer than were asked for.
+ * @property linesWritten How many lines the provider wrote for [pdf] before the checks (see [shortSheetNote]).
  * @property error Why the last attempt gave no sheet.
  * @property recentBriefs The last briefs of this coast's custom sheets, newest first, offered as chips.
  */
@@ -77,8 +87,10 @@ data class WorksheetUiState(
     val options: WorksheetOptions = WorksheetOptions(),
     val isCreating: Boolean = false,
     val written: Int = 0,
+    val waitSeconds: Int = 0,
     val pdf: WorksheetPdf? = null,
     val sentenceCount: Int = 0,
+    val linesWritten: Int = 0,
     val error: String? = null,
     val recentBriefs: List<String> = emptyList()
 )
@@ -176,7 +188,7 @@ internal fun SettingsRepository.engineProblem(): Flow<String?> =
  * whole and the islands it can have written. Makes the coast's practice sheets and turns an island into a
  * talk to rehearse. Opening a coast makes it the one new cards are added to.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class CoastViewModel(
     savedStateHandle: SavedStateHandle,
     private val flashcards: FlashcardRepository,
@@ -401,8 +413,20 @@ class CoastViewModel(
     /** What a starter topic offers: how many of its sentences a whole-topic import can use, and the person's blanks it has. */
     private class TopicFacts(val sentenceCount: Int, val profileBlanks: List<String>)
 
+    /** Whether the options were changed on this visit before the ones kept from the last could be read. */
+    private var optionsTouched = false
+
     init {
         viewModelScope.launch { settings.setActiveCoastId(coastId) }
+        // The form as it was left: the page and its view model go when the user goes back, the options needn't.
+        viewModelScope.launch {
+            val kept = settings.worksheetOptions(coastId).first()
+            if (kept != null && !optionsTouched) worksheet.update { it.copy(options = kept) }
+            // Kept as they change, a moment after the last change, so a brief being typed isn't written letter by letter.
+            worksheet.map { it.options }.distinctUntilChanged().drop(1).debounce(OPTIONS_SAVE_DELAY_MILLIS).collect {
+                settings.setWorksheetOptions(coastId, it)
+            }
+        }
     }
 
     /**
@@ -411,6 +435,7 @@ class CoastViewModel(
      * "another one of those" is one tap. Only the switch does: a brief cleared on purpose stays empty.
      */
     fun setWorksheetOptions(options: WorksheetOptions) {
+        optionsTouched = true
         worksheet.update { current ->
             val opensCustom = options.kind == SheetKind.Custom && current.options.kind != SheetKind.Custom
             val brief = if (opensCustom && options.brief.isBlank()) recentBriefs.value.firstOrNull().orEmpty() else options.brief
@@ -425,25 +450,35 @@ class CoastViewModel(
     fun createWorksheet() {
         if (worksheet.value.isCreating) return
         val options = worksheet.value.options
-        worksheet.update { it.copy(isCreating = true, written = 0, pdf = null, error = null) }
+        worksheet.update { it.copy(isCreating = true, written = 0, waitSeconds = 0, pdf = null, error = null) }
         worksheetJob = viewModelScope.launch {
-            val result = worksheets.generate(coastId, options) { written -> worksheet.update { it.copy(written = written) } }
+            settings.setWorksheetOptions(coastId, options)
+            val result = worksheets.generate(
+                coastId,
+                options,
+                onWaiting = { seconds -> worksheet.update { it.copy(waitSeconds = seconds) } }
+            ) { written -> worksheet.update { it.copy(written = written) } }
             val finished = when (result) {
                 is WorksheetResult.Failed -> worksheet.value.copy(error = result.message)
                 is WorksheetResult.Ready -> {
                     val pdf = printer.print(result.worksheet)
-                    if (pdf == null) worksheet.value.copy(error = "The PDF couldn't be made. Check that your device has storage left.")
-                    else worksheet.value.copy(pdf = pdf, sentenceCount = result.worksheet.exerciseCount)
+                    if (pdf == null) {
+                        worksheet.value.copy(error = "The PDF couldn't be made. Check that your device has storage left.")
+                    } else {
+                        // Only a sheet that came out is remembered for the next one.
+                        worksheets.recordPrinted(coastId, result.worksheet)
+                        worksheet.value.copy(pdf = pdf, sentenceCount = result.worksheet.exerciseCount, linesWritten = result.worksheet.linesWritten)
+                    }
                 }
             }
-            worksheet.value = finished.copy(isCreating = false)
+            worksheet.value = finished.copy(isCreating = false, waitSeconds = 0)
         }
     }
 
     /** Stops a practice sheet that is being made. */
     fun cancelWorksheet() {
         worksheetJob?.cancel()
-        worksheet.update { it.copy(isCreating = false, written = 0) }
+        worksheet.update { it.copy(isCreating = false, written = 0, waitSeconds = 0) }
     }
 
     /** Puts the finished practice sheet aside, to make another. */

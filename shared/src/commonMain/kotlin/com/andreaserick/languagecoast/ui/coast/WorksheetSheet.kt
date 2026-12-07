@@ -126,7 +126,8 @@ import com.andreaserick.languagecoast.data.TranslationProvider
 import com.andreaserick.languagecoast.data.islandEmoji
 import com.andreaserick.languagecoast.ui.theme.OnSunlit
 import com.andreaserick.languagecoast.data.WORKSHEET_COUNT_RANGE
-import com.andreaserick.languagecoast.data.WORKSHEET_MIN_CARDS
+import com.andreaserick.languagecoast.data.shortSheetNote
+import com.andreaserick.languagecoast.data.worksheetMinCards
 import com.andreaserick.languagecoast.data.WorksheetBatch
 import com.andreaserick.languagecoast.data.WorksheetDifficulty
 import com.andreaserick.languagecoast.data.WorksheetDirection
@@ -191,6 +192,7 @@ internal fun WorksheetContent(
                     pdf = state.pdf,
                     sentenceCount = state.sentenceCount,
                     askedFor = state.options.count,
+                    linesWritten = state.linesWritten,
                     toLanguage = toLanguage,
                     custom = state.options.kind == SheetKind.Custom,
                     brief = state.options.brief,
@@ -825,12 +827,14 @@ internal fun worksheetBlocker(
     brief: String
 ): String? {
     val custom = kind == SheetKind.Custom
+    // A custom sheet only takes its words from the cards, so it needs fewer than a translation sheet.
+    val needed = worksheetMinCards(kind)
     return when {
         picked == 0 -> "Pick at least one topic to make the sheet from."
-        cardCount < WORKSHEET_MIN_CARDS && !allPicked ->
-            "The ${if (picked == 1) "topic" else "topics"} you picked ${if (picked == 1) "has" else "have"} ${plural(cardCount, "card")}. A sheet needs at least $WORKSHEET_MIN_CARDS: pick more."
-        cardCount < WORKSHEET_MIN_CARDS ->
-            "A practice sheet is made from this language's cards, and it has ${plural(cardCount, "card")}. Add at least $WORKSHEET_MIN_CARDS first."
+        cardCount < needed && !allPicked ->
+            "The ${if (picked == 1) "topic" else "topics"} you picked ${if (picked == 1) "has" else "have"} ${plural(cardCount, "card")}. A sheet needs at least $needed: pick more."
+        cardCount < needed ->
+            "A practice sheet is made from this language's cards, and it has ${plural(cardCount, "card")}. Add at least $needed first."
         provider == TranslationProvider.OnDevice ->
             "On-device translation can't write ${if (custom) "exercises" else "sentences"}. Pick an AI provider in Settings to make a practice sheet."
         custom && brief.isBlank() -> "Name what to practise above, or tap an example."
@@ -956,10 +960,12 @@ private fun ColumnScope.WorksheetProgress(state: WorksheetUiState, cardCount: In
     // The bar under the count shows the work going on; a spinner beside this line as well was one sign too many,
     // and it kept turning when the user had asked for reduced motion.
     Text(
-        text = if (state.written == 0 && (ProviderCapacity.of(provider).thinksFirst || state.options.difficulty == WorksheetDifficulty.Hard)) {
-            "Asking ${provider.label} (planning longer ${if (state.options.kind == SheetKind.Custom) "exercises" else "sentences"} takes a moment)…"
-        } else {
-            "Asking ${provider.label}…"
+        text = when {
+            // A wait of up to a minute, maybe several in a row: counted down, so it doesn't look like a hang.
+            state.waitSeconds > 0 -> "Waiting ${state.waitSeconds} s for ${provider.label}'s limit…"
+            state.written == 0 && (ProviderCapacity.of(provider).thinksFirst || state.options.difficulty == WorksheetDifficulty.Hard) ->
+                "Asking ${provider.label} (planning longer ${if (state.options.kind == SheetKind.Custom) "exercises" else "sentences"} takes a moment)…"
+            else -> "Asking ${provider.label}…"
         },
         style = MaterialTheme.typography.bodyMedium,
         color = TextSecondary,
@@ -989,7 +995,7 @@ private fun ColumnScope.WorksheetProgress(state: WorksheetUiState, cardCount: In
         WorkingBar(modifier = Modifier.padding(top = 12.dp))
     }
     Text(
-        text = "It keeps going if you close this sheet, as long as you stay on this language's page and keep the app open.",
+        text = "Keep the app open until it's done. Going back from this page stops it.",
         style = MaterialTheme.typography.bodySmall,
         color = TextSecondary,
         modifier = Modifier.padding(top = 6.dp)
@@ -1005,6 +1011,7 @@ private fun ColumnScope.WorksheetReady(
     pdf: WorksheetPdf,
     sentenceCount: Int,
     askedFor: Int,
+    linesWritten: Int,
     toLanguage: String,
     custom: Boolean,
     brief: String,
@@ -1048,9 +1055,9 @@ private fun ColumnScope.WorksheetReady(
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.padding(top = 16.dp)
     )
-    if (sentenceCount < askedFor) {
+    shortSheetNote(sentenceCount, askedFor, linesWritten, provider.label, custom)?.let { note ->
         Text(
-            text = "${provider.label} wrote $sentenceCount of the $askedFor ${if (custom) "exercises" else "sentences"} you asked for.",
+            text = note,
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
             modifier = Modifier.padding(top = 6.dp)

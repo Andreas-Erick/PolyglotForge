@@ -153,6 +153,12 @@ fun buildCustomSheetPrompt(
                 "Exercises that are done the same way have the same instruction, word for word."
         )
         add("- The task, its hints and the answer are in $language.")
+        // Its own line, not a clause of rule 2: a sentence added to rule 2 measured worse (2026-11-23). Asked for
+        // the accusative of a Norwegian noun, a model otherwise writes drills whose answer is the word as it was.
+        add(
+            "- If $language does not have what the learner asked for (such as a case its nouns don't take), practise the nearest thing " +
+                "$language really has (for the accusative, the object pronouns) and say so in the instruction. Never make up forms."
+        )
         speakerRule(wording, language).takeIf { it.isNotEmpty() }?.let { add(it) }
         if (avoid.isNotEmpty()) add("- Do not repeat any of these, which are already in the exercise: " + avoid.joinToString(" | "))
     }
@@ -181,23 +187,55 @@ fun buildCustomSheetPrompt(
  * Parses a model's reply to [buildCustomSheetPrompt]: one exercise per line, as `form || instruction || task
  * || answer`, then the options of a multiple-choice exercise, then word help. It is as forgiving as
  * [parseWorksheetResponse]: numbering, bullets, markdown, brackets, quotes and lines wrapped at `||` are all
- * read. Dropped are the lines whose form isn't one of [ExerciseForm], the format line sent back, exercises
- * with no task or no answer, ones whose task shows the answer, and repeats ([exerciseKey]).
+ * read, and so are options that went on lines of their own. A gap fill whose answer is the whole sentence,
+ * the gap filled in, is mended to what goes in the gap. Dropped are the lines whose form isn't one of
+ * [ExerciseForm], the format line sent back, exercises with no task or no answer, ones whose task shows the
+ * answer, and repeats ([exerciseKey]).
+ *
+ * @param language The coast's language, and [brief] what the learner asked for: in a language without noun
+ *     cases ([GrammarProfile.cases]), a drill of a case the learner asked for that leaves the word as it was
+ *     practises nothing, and is dropped.
  */
-fun parseCustomSheetResponse(text: String): List<Exercise> =
-    coalesceWrappedWorksheetLines(text.replace("```", "").replace("**", "").lines())
+fun parseCustomSheetResponse(text: String, language: String? = null, brief: String = ""): List<Exercise> {
+    val caseless = language != null && GrammarProfiles.of(language)?.cases?.isEmpty() == true
+    return coalesceWrappedWorksheetLines(joinWrappedOptions(text.replace("```", "").replace("**", "").lines()))
         .filter { it.contains("||") }
-        .mapNotNull(::parseExerciseLine)
+        .mapNotNull { parseExerciseLine(it, caseless, brief) }
         .distinctBy(::exerciseKey)
+}
 
 /**
- * What makes two exercises the same one: the words of the instruction and of the task. The task alone isn't
- * enough, since "der Mann" into the accusative and "der Mann" into the dative are two different drills.
+ * What makes two exercises the same one: the words of the task, its hints left out, and of the answer. The
+ * instruction is no part of it: models word the same drill in more than one way ("Write the plural." and
+ * "Plural:"). The answer is, since "der Mann" into the accusative and "der Mann" into the dative are two
+ * different drills.
  */
 internal fun exerciseKey(exercise: Exercise): Pair<List<String>, List<String>> =
-    normalizedWords(exercise.instruction.orEmpty()) to normalizedWords(exercise.task)
+    normalizedWords(exercise.task.replace(HINT, " ")) to normalizedWords(exercise.answer)
 
-private fun parseExerciseLine(line: String): Exercise? {
+/** An option at the start of a line of its own: "a) den", "(b) dem", "C. der". */
+private val OPTION_LINE = Regex("^\\(?[a-cA-C][).]\\s")
+
+/**
+ * [lines] with the options of a multiple-choice exercise put back on its line when the model wrote each on a
+ * line of its own: "a) den," starts the options field, and "b) dem," and "c) der" carry it on.
+ */
+private fun joinWrappedOptions(lines: List<String>): List<String> {
+    val joined = ArrayList<String>(lines.size)
+    for (raw in lines) {
+        val line = raw.trim()
+        val previous = joined.lastOrNull()
+        if (previous == null || "||" in line || "||" !in previous || !OPTION_LINE.containsMatchIn(line)) {
+            joined += raw
+            continue
+        }
+        val opensOptions = line.trimStart('(').first().lowercaseChar() == 'a'
+        joined[joined.lastIndex] = if (opensOptions && !previous.trimEnd().endsWith("||")) "$previous || $line" else "$previous $line"
+    }
+    return joined
+}
+
+private fun parseExerciseLine(line: String, caseless: Boolean = false, brief: String = ""): Exercise? {
     var parts = line.split("||").map { unwrapped(it.trim()) }
     var first = unwrapped(parts[0].replace(BULLET, "").trim())
     // "2 || short || ..." puts the number in a field of its own; "1. short || ..." and "[4] short || ..." before the form.
@@ -219,7 +257,8 @@ private fun parseExerciseLine(line: String): Exercise? {
     val answer = when (form) {
         ExerciseForm.MultipleChoice -> chosenOption(written, options) ?: return null
         ExerciseForm.GapFill -> when (GAP_MARKER.findAll(task).count()) {
-            1 -> written
+            // A model may write the whole sentence as the answer, the gap filled in: what fills it is the answer.
+            1 -> filledIn(task, written) ?: written
             // A German or Dutch separable verb is split in two ("Ich ___ um 7 Uhr ___ (aufstehen)."): one verb, so
             // one base form. Two gaps with a hint each are two exercises in one, and dropped.
             2 -> separableAnswer(written).takeIf { HINT.findAll(task).count() <= 1 } ?: return null
@@ -231,13 +270,25 @@ private fun parseExerciseLine(line: String): Exercise? {
     // Berlin. b) In Berlin. c) In Berlin."): there is no one answer for the key, so the exercise is dropped.
     if (form != ExerciseForm.MultipleChoice && LETTERED_LIST.containsMatchIn(answer)) return null
     if (normalizedWords(answer).isEmpty()) return null
+    // Asked for a case the language doesn't have (the accusative of a Norwegian noun), a drill that leaves the
+    // word as it was practises nothing. In a language with cases the same answer can be right: "die Katze" in
+    // the accusative is still "die Katze".
+    val noCaseToPractise = caseless && (CASE_WORDS.containsMatchIn(brief) || CASE_WORDS.containsMatchIn(instruction.orEmpty()))
     if (gapped) {
         // The hint may name the answer ("Ich sehe ___ (die Katze)."): telling the learner the word to change is
         // the point. And a one-word answer is often another word of the sentence too ("Mit dem Auto fahre ich zu
         // ___ (der) Bahnhof." || dem) without giving anything away; a phrase that is there word for word does.
         val sentence = task.replace(HINT, " ")
         if (gapAnswers(task, answer).any { normalizedWords(it).size > 1 && shows(sentence, it) }) return null
-    } else if (shows(task, answer)) return null
+        // An answer that is most of the sentence around the gap again ("har to biler" for "Jeg har to ___"), and
+        // couldn't be mended above, would print the sentence twice over in the key.
+        if (GAP_MARKER.findAll(task).count() == 1 && repeatsTheSentence(task, answer)) return null
+        if (noCaseToPractise && HINT.find(task)?.let { normalizedWords(it.value) == normalizedWords(answer) } == true) return null
+    } else if (shows(task, answer)) {
+        // "et hus" into the plural is "hus", and "barn" stays "barn": a noun whose form doesn't change is a
+        // fair drill, not one that gives its answer away.
+        if (form != ExerciseForm.ShortAnswer || noCaseToPractise || !isUnchangedForm(task, answer)) return null
+    }
     // A multiple-choice exercise gets no word help: it would point at the right option.
     val help = if (form == ExerciseForm.MultipleChoice) emptyList() else {
         val answerWords = normalizedWords(answer).toSet()
@@ -279,7 +330,8 @@ private fun choiceOptions(fields: List<String>): List<String>? {
     val separate = fields.take(3).takeIf { it.size == 3 && it.all(OPTION_LETTER::containsMatchIn) }
     val field = fields.firstOrNull().orEmpty()
     val pieces = separate ?: OPTION_SEPARATORS.map { field.split(it) }.firstOrNull { it.size > 1 } ?: return null
-    val options = pieces.map { unwrapped(it.trim().replace(OPTION_LETTER, "").trim()) }.filter { it.isNotEmpty() }
+    // "a) den, b) dem, c) der" splits before each letter and leaves the commas behind: they are no part of the option.
+    val options = pieces.map { unwrapped(it.trim().replace(OPTION_LETTER, "").trim().trimEnd(',', ';').trim()) }.filter { it.isNotEmpty() }
     return options.takeIf { it.size == 3 && options.map { option -> option.lowercase() }.distinct().size == 3 }
 }
 
@@ -303,16 +355,28 @@ private fun chosenOption(written: String, options: List<String>): String? {
 /**
  * The [count] exercises of [candidates] a custom sheet keeps, in the order the model wrote them. Only the
  * sheet's [forms] are kept, shared out between them as evenly as the candidates allow (the first of each
- * form first), and an exercise that nearly repeats one already taken waits until the others are in. There
- * is no ranking beyond that: a model asked for grammar is not measured by how close it stays to the cards.
+ * form first), and an exercise that nearly repeats one already taken, or whose task was on one of the last
+ * sheets of the brief ([recentTasks]), waits until the others are in. There is no ranking beyond that: a
+ * model asked for grammar is not measured by how close it stays to the cards.
  */
-internal fun pickExercises(candidates: List<Exercise>, forms: List<ExerciseForm>, count: Int): List<Exercise> {
+internal fun pickExercises(
+    candidates: List<Exercise>,
+    forms: List<ExerciseForm>,
+    count: Int,
+    recentTasks: List<String> = emptyList()
+): List<Exercise> {
+    // The task's words and the answer's: a drill of two or three words ("der Hund" || "die Hunde") has too few
+    // in its task alone for the overlap to mean anything.
     val wordSets = HashMap<Exercise, Set<String>>()
-    fun words(exercise: Exercise) = wordSets.getOrPut(exercise) { normalizedWords(exercise.task).toHashSet() }
+    fun words(exercise: Exercise) = wordSets.getOrPut(exercise) {
+        (normalizedWords(exercise.task.replace(HINT, " ")) + normalizedWords(exercise.answer)).toHashSet()
+    }
+    val recent = recentTasks.mapTo(HashSet()) { normalizedWords(it.replace(HINT, " ")) }
     val fresh = ArrayList<Exercise>()
     val waiting = ArrayList<Exercise>()
     for (exercise in candidates.filter { it.form in forms }) {
-        if (fresh.any { isNearRepeat(words(it), words(exercise)) }) waiting += exercise else fresh += exercise
+        val printedBefore = normalizedWords(exercise.task.replace(HINT, " ")) in recent
+        if (printedBefore || fresh.any { isNearRepeat(words(it), words(exercise)) }) waiting += exercise else fresh += exercise
     }
     // Round by round, one of each form, until the sheet is full.
     val queues = forms.map { form -> ArrayDeque(fresh.filter { it.form == form }) }
@@ -500,6 +564,79 @@ private fun shows(task: String, answer: String): Boolean {
     if (answerWords.isEmpty()) return true
     return (0..taskWords.size - answerWords.size).any { start -> answerWords.indices.all { taskWords[start + it] == answerWords[it] } }
 }
+
+/**
+ * What fills the gap of [task] when the model's answer [written] is the whole sentence with the gap filled in
+ * ("Jeg har to biler." for "Jeg har to ___ (bil)."), spelled as the model wrote it; null when it isn't, or
+ * when where the words of the gap start and end can't be told.
+ */
+private fun filledIn(task: String, written: String): String? {
+    // A hint copied into the answer ("biler (bil)") leaves no telling where the gap's words end.
+    val gap = GAP_MARKER.find(task)?.takeUnless { HINT.containsMatchIn(written) } ?: return null
+    val before = normalizedWords(task.substring(0, gap.range.first).replace(HINT, " "))
+    val after = normalizedWords(task.substring(gap.range.last + 1).replace(HINT, " "))
+    if (before.isEmpty() && after.isEmpty()) return null
+    val words = normalizedWords(written)
+    val missing = words.size - before.size - after.size
+    if (missing < 1 || words.subList(0, before.size) != before || words.subList(words.size - after.size, words.size) != after) return null
+    // Back from words to what the model typed: the tokens that hold the gap's words, and nothing else.
+    var counted = 0
+    val gapTokens = ArrayList<String>()
+    for (token in written.trim().split(WHITESPACE)) {
+        val inToken = normalizedWords(token).size
+        val start = counted
+        counted += inToken
+        if (inToken == 0) continue
+        val inGap = start >= before.size && counted <= before.size + missing
+        if (!inGap && start < before.size + missing && counted > before.size) return null
+        if (inGap) gapTokens += token
+    }
+    return gapTokens.joinToString(" ").trim { !it.isLetterOrDigit() && it != '\'' && it != '’' }.takeIf { it.isNotEmpty() }
+}
+
+private val WHITESPACE = Regex("\\s+")
+
+/** Whether [answer] has most of the words around the single gap of [task] in it, two of them at least. */
+private fun repeatsTheSentence(task: String, answer: String): Boolean {
+    val around = normalizedWords(task.replace(HINT, " ")).toSet()
+    if (around.size < 2) return false
+    val repeated = normalizedWords(answer).toSet().count { it in around }
+    return repeated >= 2 && repeated * 2 >= around.size
+}
+
+/**
+ * Words that only mark a noun as definite, indefinite or "some" in the languages of the app, as they come
+ * before it: "et hus", "ett år", "the sheep", "der Lehrer". Read past when a short task's word is compared
+ * with its answer.
+ */
+private val DETERMINERS = setOf(
+    "en", "ei", "et", "ett", "den", "det", "de", "dei",
+    "der", "die", "das", "ein", "eine", "einen", "einem", "einer", "eines", "dem", "des",
+    "a", "an", "the", "some", "het", "een",
+    "le", "la", "les", "l", "un", "une", "el", "los", "las", "una", "unos", "unas",
+    "il", "lo", "gli", "uno", "o", "os", "as", "um", "uma"
+)
+
+/**
+ * Whether a short-answer [task] of one to three words asks for a form that is spelled as its word already:
+ * "barn" stays "barn" in the plural, "sheep" stays "sheep", "et hus" becomes "hus" and "ett år" becomes "år".
+ * The answer must be the task's word with nothing changed but the article gone, or the bare word itself
+ * when the task has no article; "die Hunde" given back as "die Hunde" still shows its answer.
+ */
+private fun isUnchangedForm(task: String, answer: String): Boolean {
+    val taskWords = normalizedWords(task.replace(HINT, " "))
+    if (taskWords.size !in 1..3) return false
+    val answerWords = normalizedWords(answer)
+    val taskCore = taskWords.dropWhile { it in DETERMINERS }
+    if (taskCore.isEmpty() || taskCore != answerWords.dropWhile { it in DETERMINERS }) return false
+    return taskCore.size == taskWords.size || answerWords != taskWords
+}
+
+/** A brief or an instruction that names a grammatical case, in English or as the Nordic languages write it. */
+private val CASE_WORDS = Regex(
+    "\\b(?:accusative|dative|genitive|nominative|objective case|a[ck]kusativ\\w*|dativ\\w*|genitiv\\w*|nominativ\\w*|kasus)\\b",
+    RegexOption.IGNORE_CASE
+)
 
 /** "1. short", "4) short" or "[4] short" in the first field: a number before the form. */
 private val NUMBERED_FORM = Regex("^[\\[(#]?\\s*\\d{1,3}\\s*[\\])]?[.):]?\\s+(.+)$")

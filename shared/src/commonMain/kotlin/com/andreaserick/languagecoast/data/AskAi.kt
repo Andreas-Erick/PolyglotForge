@@ -52,6 +52,8 @@ sealed interface AiConnection {
          * @param waitWhileBusy Whether a provider that turns the request away only for now (a per-minute limit,
          *     or it is overloaded) is asked again after the wait it names: for work that sends many requests in a row.
          * @param onPartialText Gets the answer so far as lines of it arrive, from a provider that streams.
+         * @param onWaiting While [waitWhileBusy] waits out a provider that is busy, gets the seconds left of the
+         *     wait once a second, and 0 when the request goes out again: a minute's wait should not look like a hang.
          * @param whole What to do with an answer that was cut short ([Completion.isCut]). [CutAnswer.Flag] (the
          *     default) reads it and says so in [AiReply.isCut], except one that ran out of time, which fails as
          *     too large; [CutAnswer.Keep] reads every cut answer, for work that takes each line on its own;
@@ -61,12 +63,13 @@ sealed interface AiConnection {
             prompt: String,
             waitWhileBusy: Boolean = false,
             onPartialText: ((String) -> Unit)? = null,
+            onWaiting: ((Int) -> Unit)? = null,
             whole: CutAnswer = CutAnswer.Flag,
             parse: (String) -> T?
         ): AiReply<T> {
             val send: suspend () -> Completion =
                 if (onPartialText == null) { { translator.complete(engine, prompt) } } else { { translator.complete(engine, prompt, onPartialText) } }
-            val completion = if (waitWhileBusy) waitingWhileBusy(ask = send) else send()
+            val completion = if (waitWhileBusy) waitingWhileBusy(onWaiting = onWaiting, ask = send) else send()
             // An empty answer, or one of nothing but formatting, is no answer, not one that couldn't be read.
             val text = completion.text?.takeIf { it.replace("```", "").replace("**", "").isNotBlank() }
                 ?: return AiReply(null, completion.errorMessage ?: noAnswer(provider), isTooLarge = completion.isTooLarge)
@@ -130,14 +133,27 @@ const val BUSY_MAX_WAIT_SECONDS = 60
 /**
  * [ask]'s answer, asked again while the provider turns it away only for now ([Completion.retryAfterSeconds]: a
  * per-minute limit, or it is overloaded), after the wait it names, up to [maxWaits] times. Any other failure, and a
- * wait that didn't help, comes back as it is.
+ * wait that didn't help, comes back as it is. [onWaiting] hears the seconds left of each wait, once a second, and
+ * 0 when the wait is over.
  */
-internal suspend fun waitingWhileBusy(maxWaits: Int = BUSY_MAX_WAITS, ask: suspend () -> Completion): Completion {
+internal suspend fun waitingWhileBusy(
+    maxWaits: Int = BUSY_MAX_WAITS,
+    onWaiting: ((Int) -> Unit)? = null,
+    ask: suspend () -> Completion
+): Completion {
     var completion = ask()
     var waits = 0
     while (completion.text == null && waits < maxWaits) {
         val seconds = completion.retryAfterSeconds?.coerceIn(1, BUSY_MAX_WAIT_SECONDS) ?: break
-        delay(seconds * 1_000L)
+        if (onWaiting == null) {
+            delay(seconds * 1_000L)
+        } else {
+            for (left in seconds downTo 1) {
+                onWaiting(left)
+                delay(1_000L)
+            }
+            onWaiting(0)
+        }
         waits++
         completion = ask()
     }

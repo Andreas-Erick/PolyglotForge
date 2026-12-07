@@ -254,6 +254,18 @@ interface SettingsRepository {
 
     /** Keeps [text] as coast [coastId]'s journal draft; a blank one is forgotten. */
     suspend fun setJournalDraft(coastId: Int, text: String)
+
+    /** The tasks of coast [coastId]'s last custom sheets of [brief], oldest first, at most [CUSTOM_TASKS_KEPT]. */
+    fun customSheetTasks(coastId: Int, brief: String): Flow<List<String>>
+
+    /** Adds [tasks], printed on a custom sheet of [brief], to coast [coastId]'s memory, as [rememberCustomTasks] describes. */
+    suspend fun recordCustomSheetTasks(coastId: Int, brief: String, tasks: List<String>)
+
+    /** The options of coast [coastId]'s last practice sheet, or null before there was one. */
+    fun worksheetOptions(coastId: Int): Flow<WorksheetOptions?>
+
+    /** Remembers [options] as coast [coastId]'s practice-sheet options, for the next visit. */
+    suspend fun setWorksheetOptions(coastId: Int, options: WorksheetOptions)
 }
 
 /** How many briefs each coast remembers: enough to repeat a recent drill with one tap, few enough for one row. */
@@ -533,6 +545,22 @@ class DataStoreSettingsRepository(
             else preferences[SettingKeys.journalDraft(coastId)] = text
         }
     }
+
+    override fun customSheetTasks(coastId: Int, brief: String): Flow<List<String>> =
+        dataStore.data.map { preferences -> recentCustomTasks(decodeCustomTasks(preferences[SettingKeys.customSheetTasks(coastId)]), brief) }
+
+    override suspend fun recordCustomSheetTasks(coastId: Int, brief: String, tasks: List<String>) {
+        dataStore.edit { preferences ->
+            val key = SettingKeys.customSheetTasks(coastId)
+            preferences[key] = encodeCustomTasks(rememberCustomTasks(decodeCustomTasks(preferences[key]), brief, tasks))
+        }
+    }
+
+    override fun worksheetOptions(coastId: Int): Flow<WorksheetOptions?> =
+        dataStore.data.map { preferences -> decodeWorksheetOptions(preferences[SettingKeys.worksheetOptions(coastId)]) }
+
+    override suspend fun setWorksheetOptions(coastId: Int, options: WorksheetOptions) =
+        set(SettingKeys.worksheetOptions(coastId), encodeWorksheetOptions(options))
 
     private fun Preferences.readBriefs(coastId: Int): List<String> =
         this[SettingKeys.worksheetBriefs(coastId)]?.lines()?.filter { it.isNotBlank() }.orEmpty()

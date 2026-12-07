@@ -106,6 +106,19 @@ class AskAiTest {
     }
 
     @Test
+    fun aWaitForABusyProviderCountsDownSoItDoesNotLookLikeAHang() = runTest {
+        val answers = ArrayDeque(listOf(Completion.busy("Busy.", 3), Completion("Hallo")))
+        translator.completionFor = { answers.removeFirst() }
+        val heard = mutableListOf<Int>()
+
+        val reply = (ai.connect() as AiConnection.Ready).ask("Hi", waitWhileBusy = true, onWaiting = { heard += it }) { it }
+
+        assertEquals("Hallo", reply.value)
+        assertEquals(listOf(3, 2, 1, 0), heard)
+        assertEquals(3_000L, testScheduler.currentTime)
+    }
+
+    @Test
     fun aProviderThatStaysBusyIsGivenUpAfterFourWaits() = runTest {
         translator.completion = Completion.busy("Busy.", 10)
 

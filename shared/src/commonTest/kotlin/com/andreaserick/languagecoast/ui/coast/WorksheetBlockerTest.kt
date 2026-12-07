@@ -35,8 +35,22 @@ class WorksheetBlockerTest {
             blocker(provider = TranslationProvider.OnDevice, brief = "")
         )
         assertEquals(
+            "A practice sheet is made from this language's cards, and it has 0 cards. Add at least 1 first.",
+            blocker(cards = 0, brief = "")
+        )
+    }
+
+    @Test
+    fun aCustomSheetNeedsOneCardWhereATranslationSheetNeedsFive() {
+        // A custom sheet's cards are only the words to reach for; a translation sheet builds every sentence from one.
+        assertNull(blocker(cards = 1))
+        assertEquals(
             "A practice sheet is made from this language's cards, and it has 3 cards. Add at least 5 first.",
-            blocker(cards = 3, brief = "")
+            blocker(cards = 3, kind = SheetKind.Translation)
+        )
+        assertEquals(
+            "The topic you picked has 2 cards. A sheet needs at least 5: pick more.",
+            blocker(picked = 1, allPicked = false, cards = 2, kind = SheetKind.Translation)
         )
     }
 }

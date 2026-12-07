@@ -542,4 +542,159 @@ class CustomSheetTest {
         assertEquals(3, answerBoxLines("ich bin\ndu bist\ner ist"))
         assertEquals(ANSWER_BOX_MAX_LINES, answerBoxLines("lang ".repeat(200)))
     }
+
+    @Test
+    fun aGapFillWhoseAnswerIsTheWholeSentenceIsMendedToWhatGoesInTheGap() {
+        // Seen from models of every size: the answer field holds the sentence with the gap filled in.
+        val read = parseCustomSheetResponse(
+            """
+            gap || Fill the gap. || Jeg har to ___ (bil). || Jeg har to biler.
+            gap || Skriv riktig form. || Hun ___ (bo) i Bergen. || Hun bor i Bergen
+            gap || Put it in the dative. || Ich gebe ___ (der Mann) das Buch. || Ich gebe dem Mann das Buch.
+            gap || Fill the gap. || ___ (være) du sulten? || Er du sulten?
+            gap || Fill the gap. || Vi har tre ___ (barn). || barn
+            """.trimIndent(),
+            language = "Norwegian"
+        )
+        assertEquals(listOf("biler", "bor", "dem Mann", "Er", "barn"), read.map { it.answer })
+        assertEquals("Jeg har to biler.", filledGapFill(read[0].task, read[0].answer))
+    }
+
+    @Test
+    fun aGapFillOrMultipleChoiceThatRepeatsTheSentenceAroundTheGapIsDropped() {
+        val read = parseCustomSheetResponse(
+            """
+            gap || Fill the gap. || Jeg har to ___ (bil) hjemme. || Jeg har to biler (bil) hjemme.
+            gap || Fill the gap. || Jeg har to ___ (bil). || har to biler
+            choice || Pick the right form. || Jeg har to ___. || Jeg har to biler. || a) Jeg har to bil.; b) Jeg har to biler.; c) Jeg har to bilene.
+            gap || Fill the gap. || Jeg har to ___ (bil). || to biler
+            choice || Pick the right form. || Jeg har to ___. || biler || a) bil; b) biler; c) bilene
+            """.trimIndent()
+        )
+        // One word of the sentence beside the answer can't be told from a phrase the gap takes; two are the sentence again.
+        assertEquals(listOf("to biler", "biler"), read.map { it.answer })
+    }
+
+    @Test
+    fun aNounThatDoesNotChangeInThePluralIsAFairShortAnswer() {
+        val read = parseCustomSheetResponse(
+            """
+            short || Skriv flertall. || et hus || hus
+            short || Skriv flertall. || barn || barn
+            short || Skriv i flertall. || ett år || år
+            short || Write the plural. || sheep || sheep
+            short || Write the plural. || a sheep || sheep
+            short || Write the plural. || der Lehrer || die Lehrer
+            """.trimIndent(),
+            language = "Norwegian"
+        )
+        assertEquals(listOf("hus", "barn", "år", "sheep", "sheep", "die Lehrer"), read.map { it.answer })
+    }
+
+    @Test
+    fun aShortAnswerThatOnlyGivesTheTaskBackOrShowsItIsStillDropped() {
+        val read = parseCustomSheetResponse(
+            """
+            short || Write the plural. || die Hunde || die Hunde
+            short || Write the plural. || the sheep || the sheep
+            short || Write the plural. || das Auto (die Autos) || die Autos
+            short || Skriv flertall. || bilen og bilene || bilene
+            short || Rewrite in the past. || Jeg spiser et eple nå. || Jeg spiser
+            short || Write the plural. || der Hund || die Hunde
+            """.trimIndent()
+        )
+        assertEquals(listOf("der Hund"), read.map { it.task })
+    }
+
+    @Test
+    fun multipleChoiceOptionsLoseTheCommasTheyWereSetApartWith() {
+        val read = parseCustomSheetResponse(
+            """
+            choice || Velg riktig pronomen. || Jeg ser ___ i parken. || ham || a) han, b) ham, c) hans
+            choice || Velg riktig pronomen. || Hun hjelper ___ med leksene. || b || a) jeg; b) meg; c) min;
+            choice || Velg riktig pronomen. || Vi besøker ___ i morgen. || dem || a) de, || b) dem, || c) deres
+            choice || Välj rätt form. || Jag har två ___. || bilar ||
+            a) bil,
+            b) bilar,
+            c) bilarna
+            choice || Välj rätt form. || Hon köper tre ___. || b
+            a) äpple, b) äpplen, c) äpplena
+            """.trimIndent()
+        )
+        assertEquals(
+            listOf(
+                listOf("han", "ham", "hans"),
+                listOf("jeg", "meg", "min"),
+                listOf("de", "dem", "deres"),
+                listOf("bil", "bilar", "bilarna"),
+                listOf("äpple", "äpplen", "äpplena")
+            ),
+            read.map { it.options }
+        )
+        assertEquals(listOf("ham", "meg", "dem", "bilar", "äpplen"), read.map { it.answer })
+    }
+
+    @Test
+    fun aCaseDrillThatLeavesTheWordAsItWasIsDroppedOnlyInALanguageWithoutCases() {
+        val reply = """
+            gap || Sett ordet i akkusativ. || Jeg ser ___ (bilen) i garasjen. || bilen
+            gap || Fill the gap. || Jeg ser ___ (huset) i dag. || huset
+            gap || Sett pronomenet i akkusativ. || Jeg ser ___ (han) i dag. || ham
+            short || Sett ordet i akkusativ. || bilen || bilen
+        """.trimIndent()
+        // Norwegian nouns take no accusative: "bilen" stays "bilen", and that practises nothing. The object
+        // pronoun is the nearest real thing.
+        assertEquals(listOf("ham"), parseCustomSheetResponse(reply, language = "Norwegian", brief = "Noun accusative").map { it.answer })
+        // Asked for no case, a plural that doesn't change is still a plural drill.
+        assertEquals(
+            listOf("barn"),
+            parseCustomSheetResponse("gap || Skriv flertall. || Vi har tre ___ (barn). || barn", language = "Norwegian", brief = "Plural").map { it.answer }
+        )
+        // German has cases: "die Katze" in the accusative is "die Katze", and that is the drill.
+        val german = parseCustomSheetResponse("gap || Put it in the accusative. || Ich sehe ___ (die Katze). || die Katze", language = "German", brief = "Accusative")
+        assertEquals(listOf("die Katze"), german.map { it.answer })
+    }
+
+    @Test
+    fun aPromptSaysToPractiseTheNearestRealThingWhenTheLanguageHasNoneOfWhatWasAskedFor() {
+        val norwegian = prompt(brief = "Noun accusative", targetLanguage = "Norwegian")
+        assertTrue(
+            "- If Norwegian Bokmål does not have what the learner asked for (such as a case its nouns don't take), practise the nearest thing " +
+                "Norwegian Bokmål really has (for the accusative, the object pronouns) and say so in the instruction. Never make up forms." in norwegian
+        )
+        // A line of its own, not more words in rule 2.
+        assertTrue(norwegian.lines().first { it.startsWith("2. ") }.endsWith("so that only one does."))
+    }
+
+    @Test
+    fun theSameDrillWordedTwoWaysIsOneExercise() {
+        val read = parseCustomSheetResponse(
+            """
+            short || Write the plural. || der Hund || die Hunde
+            short || Plural: || der Hund || die Hunde
+            gap || Fill the gap. || Ich ___ (gehen) nach Hause. || gehe
+            gap || Write the right form. || Ich ___ (gehen) nach Hause. || gehe
+            short || Write the accusative. || der Mann || den Mann
+            short || Write the dative. || der Mann || dem Mann
+            """.trimIndent()
+        )
+        // The same task with another answer is another drill.
+        assertEquals(listOf("die Hunde", "gehe", "den Mann", "dem Mann"), read.map { it.answer })
+    }
+
+    @Test
+    fun aShortDrillThatNearlyRepeatsAnotherOrALastSheetsTaskWaits() {
+        val candidates = listOf(
+            short("der Hund", "die Hunde"),
+            short("ein Hund", "die Hunde"),
+            short("die Katze", "die Katzen"),
+            short("das Kind", "die Kinder")
+        )
+        // "ein Hund" is "der Hund" again, and "die Katze" was on the last sheet of this brief.
+        assertEquals(
+            listOf(candidates[0], candidates[3]),
+            pickExercises(candidates, listOf(ExerciseForm.ShortAnswer), count = 2, recentTasks = listOf("die Katze (Plural)"))
+        )
+        assertEquals(candidates, pickExercises(candidates, listOf(ExerciseForm.ShortAnswer), count = 4, recentTasks = listOf("die Katze")))
+    }
 }

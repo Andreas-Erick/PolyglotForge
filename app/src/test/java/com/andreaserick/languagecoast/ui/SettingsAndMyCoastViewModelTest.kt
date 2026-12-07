@@ -630,6 +630,56 @@ class SettingsAndMyCoastViewModelTest {
     }
 
     @Test
+    fun aSheetIsRememberedForTheNextOnlyOnceItsPdfWasMadeAndItsOptionsOutliveThePage() = runTest {
+        coastForWorksheets()
+        printer.fails = true
+        val viewModel = coastViewModel(coastId = 1)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val options = WorksheetOptions(count = 3, difficulty = WorksheetDifficulty.Hard, islandIds = setOf(1))
+
+        viewModel.setWorksheetOptions(options)
+        viewModel.createWorksheet()
+        // No PDF, so nothing to steer the next sheet away from.
+        assertTrue(viewModel.uiState.value.worksheet.error.orEmpty().contains("PDF couldn't be made"))
+        assertTrue(settings.storedWorksheetHistory.value.isEmpty())
+
+        printer.fails = false
+        viewModel.createWorksheet()
+        assertEquals(listOf("t1 t2", "t3 t4", "t5 t6"), settings.storedWorksheetHistory.value.getValue(1).targetSentences)
+
+        // Going back from the page clears its view model; the next visit finds the form as it was left.
+        val again = coastViewModel(coastId = 1)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { again.uiState.collect {} }
+        assertEquals(options, again.uiState.value.worksheet.options)
+    }
+
+    @Test
+    fun aWaitForABusyProviderShowsWhileTheSheetIsWritten() = runTest {
+        coastForWorksheets()
+        var busy = true
+        translator.completionFor = {
+            if (busy) {
+                busy = false
+                Completion.busy("Gemini is busy.", retryAfterSeconds = 30)
+            } else {
+                Completion("t1 t2 || n1 n2\nt3 t4 || n3 n4\nt5 t6 || n5 n6")
+            }
+        }
+        val viewModel = coastViewModel(coastId = 1)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        viewModel.setWorksheetOptions(WorksheetOptions(count = 3))
+
+        viewModel.createWorksheet()
+        testScheduler.advanceTimeBy(10_500)
+        assertEquals(20, viewModel.uiState.value.worksheet.waitSeconds)
+        assertTrue(viewModel.uiState.value.worksheet.isCreating)
+
+        testScheduler.advanceUntilIdle()
+        assertEquals(0, viewModel.uiState.value.worksheet.waitSeconds)
+        assertEquals(3, viewModel.uiState.value.worksheet.sentenceCount)
+    }
+
+    @Test
     fun coastMakesAPracticeSheetFromItsCardsAsThePickedOptionsAsk() = runTest {
         coastForWorksheets()
         val viewModel = coastViewModel(coastId = 1)
@@ -692,10 +742,12 @@ class SettingsAndMyCoastViewModelTest {
         // The brief just used leads the recent ones; the other coast's brief is not among them.
         assertEquals(listOf("Plural from the singular", "Past tense"), first.uiState.value.worksheet.recentBriefs)
 
-        // Coming back to the coast later: switching to a custom sheet fills in the last brief.
+        // Coming back to the coast later: the form is as it was left.
         val again = coastViewModel(coastId = 1)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { again.uiState.collect {} }
-        assertEquals("", again.uiState.value.worksheet.options.brief)
+        assertEquals(WorksheetOptions(count = 3, kind = SheetKind.Custom, brief = "Plural from the singular"), again.uiState.value.worksheet.options)
+        // Switching to a custom sheet with no brief fills in the last one.
+        again.setWorksheetOptions(again.uiState.value.worksheet.options.copy(kind = SheetKind.Translation, brief = ""))
         again.setWorksheetOptions(again.uiState.value.worksheet.options.copy(kind = SheetKind.Custom))
         assertEquals("Plural from the singular", again.uiState.value.worksheet.options.brief)
         assertEquals(listOf("Plural from the singular", "Past tense"), again.uiState.value.worksheet.recentBriefs)

@@ -170,6 +170,58 @@ class WorksheetFocusTest {
     }
 
     @Test
+    fun onceAnythingIsStudiedABigIslandOfNewCardsOnlyFillsIn() {
+        // A big island never studied beside a small one the learner knows: the studied one gets the sheet.
+        val known = listOf("Brot", "Käse", "Wurst").map { studied(daysAgo = 3).copy(islandId = 2, islandName = "Food", targetText = it) }
+        val cards = island(1, "Travel", 40) + known
+        repeat(20) { seed ->
+            val deal = dealer(cards, seed).next(sentences = 6)
+            assertEquals(listOf(IslandQuota("Food", 6)), deal.quotas, "seed $seed")
+            // Three studied cards for six sentences: they come round again rather than the sheet turning to new cards.
+            assertEquals(setOf("Brot", "Käse", "Wurst"), deal.anchors.map { it.card.targetText }.toSet(), "seed $seed")
+        }
+        // Where nothing has been studied yet, the islands share the sheet by all the cards on them, as before.
+        assertTrue(dealer(island(1, "Travel", 40) + island(2, "Food", 3)).next(sentences = 6).quotas.first { it.island == "Travel" }.sentences >= 4)
+        assertEquals(0, materialCards(cardCount = 40, studiedCount = 0, studiedOnSheet = 3, sheetSize = 3))
+        assertEquals(40, materialCards(cardCount = 40, studiedCount = 0, studiedOnSheet = 0, sheetSize = 6))
+    }
+
+    @Test
+    fun aSheetLongerThanTheStudiedCardsLetsTheNewOnesFillIn() {
+        // Three studied cards and a sheet of thirty: going round the three ten times would be no practice.
+        val known = listOf("Brot", "Käse", "Wurst").map { studied(daysAgo = 3).copy(islandId = 2, islandName = "Food", targetText = it) }
+        val cards = island(1, "Travel", 40) + known
+        repeat(20) { seed ->
+            val dealer = WorksheetCardDealer(cards, limit = 400, perIsland = 40, characters = 40_000, now = now, random = Random(seed), sheetSize = 30)
+            val anchors = (1..3).flatMap { dealer.next(sentences = 10).anchors.map { it.card.targetText } }
+            assertTrue(anchors.count { it.startsWith("travel") } >= 15, "seed $seed: $anchors")
+            // The studied cards are still all on it.
+            assertTrue(anchors.containsAll(listOf("Brot", "Käse", "Wurst")), "seed $seed")
+        }
+        // As many studied cards as sentences: the new ones get nothing; a few short, a little.
+        assertEquals(5, materialCards(cardCount = 45, studiedCount = 5, studiedOnSheet = 20, sheetSize = 20))
+        assertEquals(15, materialCards(cardCount = 45, studiedCount = 5, studiedOnSheet = 15, sheetSize = 20))
+    }
+
+    @Test
+    fun anIslandsNewCardsFillInOnlyOnceItsStudiedOnesAreUsed() {
+        // On a hard sheet too, where only the new cards are rich enough for a long sentence.
+        val studiedShort = listOf("Ja", "Nein").map { studied(daysAgo = 3).copy(targetText = it) }
+        val newRich = listOf("Ich hätte gern einen Kaffee", "Wo ist die nächste Bäckerei").map {
+            WorksheetSourceCard(islandId = 1, islandName = "Food", targetText = it, nativeText = it)
+        }
+        repeat(20) { seed ->
+            val hard = WorksheetCardDealer(
+                studiedShort + newRich, limit = 400, perIsland = 40, characters = 40_000, now = now, random = Random(seed),
+                difficulty = WorksheetDifficulty.Hard
+            )
+            val anchors = hard.next(sentences = 3).anchors.map { it.card.targetText }
+            assertEquals(setOf("Ja", "Nein"), anchors.take(2).toSet(), "seed $seed")
+            assertTrue(anchors[2] in newRich.map { it.targetText }, "seed $seed")
+        }
+    }
+
+    @Test
     fun aRequestNamesNoCardTwiceWhileItsIslandHasOthers() {
         repeat(50) { seed ->
             val dealer = dealer(island(1, "Food", 8), seed)

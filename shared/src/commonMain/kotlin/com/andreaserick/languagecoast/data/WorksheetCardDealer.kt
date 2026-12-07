@@ -37,7 +37,9 @@ internal class WorksheetCardDealer(
     now: Long,
     private val random: Random,
     private val recentAnchors: Set<String> = emptySet(),
-    private val difficulty: WorksheetDifficulty = WorksheetDifficulty.Medium
+    private val difficulty: WorksheetDifficulty = WorksheetDifficulty.Medium,
+    /** How many sentences the sheet has, for how far new cards fill in ([materialCards]); 0 for studied cards only. */
+    sheetSize: Int = 0
 ) {
     internal class Snapshot(
         val prompts: Int,
@@ -67,8 +69,16 @@ internal class WorksheetCardDealer(
     /** The islands' cards (as indices), and the islands' names. */
     private val islands: List<List<Int>> = cards.indices.groupBy { cards[it].islandId }.values.toList()
     private val names = islands.map { cards[it.first()].islandName }
+    /** How many cards were ever studied: once there are any, the cards never studied only fill in (see `WorksheetFocus.kt`). */
+    private val studiedCards = needs.count { it != NOT_STUDIED }
     private val planner = FocusPlanner(
-        DoubleArray(islands.size) { island -> islandFocus(islands[island].size, islands[island].sumOf { needs[it].coerceAtLeast(0.0) }) },
+        DoubleArray(islands.size) { island ->
+            val cardsOf = islands[island]
+            islandFocus(
+                materialCards(cardsOf.size, cardsOf.count { needs[it] != NOT_STUDIED }, studiedCards, sheetSize),
+                cardsOf.sumOf { needs[it].coerceAtLeast(0.0) }
+            )
+        },
         random
     )
 
@@ -180,6 +190,9 @@ internal class WorksheetCardDealer(
         // interjections like "Hi" or "Ja" wait behind multi-word or content cards), then the ones this prompt
         // doesn't have yet; only an island with fewer cards than the prompt wants has a card twice.
         if (recentAnchors.isEmpty()) {
+            // The studied cards first, even when only the new ones are rich enough for a hard sentence.
+            if (difficulty == WorksheetDifficulty.Hard) takeMatching { needs[it] != NOT_STUDIED && isRichForHard(it) }
+            takeMatching { needs[it] != NOT_STUDIED }
             if (difficulty == WorksheetDifficulty.Hard) takeMatching(::isRichForHard)
             takeMatching { true }
         } else {

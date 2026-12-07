@@ -31,6 +31,48 @@ class SettingsRepositoryTest {
         return DataStoreSettingsRepository(createSettingsDataStore(path.toString()), clock, TimeZone.UTC)
     }
 
+    @Test
+    fun aCustomSheetsTasksAreRememberedByBriefAndCoastBounded() = runTest {
+        // Two writes: in memory, as a file can only be written once on Windows (see the note further down).
+        val settings = memorySettings()
+        settings.recordCustomSheetTasks(1, "Plural from the singular", listOf("der Hund", "die Katze"))
+        settings.recordCustomSheetTasks(1, "  plural  from the SINGULAR ", listOf("das Kind", "der Hund"))
+
+        // The same drill however it was spelled, oldest first; a task printed again moves to the end.
+        assertEquals(listOf("die Katze", "das Kind", "der Hund"), settings.customSheetTasks(1, "Plural from the singular").first())
+        assertEquals(emptyList(), settings.customSheetTasks(2, "Plural from the singular").first())
+        assertEquals(emptyList(), settings.customSheetTasks(1, "Past tense").first())
+
+        // The memory itself: bounded by tasks and by briefs.
+        val long = rememberCustomTasks(emptyList(), "Past tense", (1..100).map { "Satz $it" })
+        assertEquals((41..100).map { "Satz $it" }, recentCustomTasks(long, "past tense"))
+        val many = (1..WORKSHEET_BRIEFS_KEPT).fold(long) { stored, n -> rememberCustomTasks(stored, "Brief $n", listOf("x")) }
+        assertEquals(emptyList(), recentCustomTasks(many, "Past tense"))
+        assertEquals(listOf("x"), recentCustomTasks(many, "Brief 1"))
+        assertEquals(long, rememberCustomTasks(long, "  ", listOf("y")))
+        assertEquals(many, decodeCustomTasks(encodeCustomTasks(many)))
+        assertEquals(emptyList(), decodeCustomTasks("[{oops"))
+    }
+
+    @Test
+    fun aCoastsSheetOptionsAreKeptForTheNextVisit() = runTest {
+        val settings = repository()
+        assertNull(settings.worksheetOptions(1).first())
+
+        val options = WorksheetOptions(
+            count = 25, difficulty = WorksheetDifficulty.Hard, islandIds = setOf(3, 4), kind = SheetKind.Custom,
+            brief = "Noun accusative", forms = setOf(ExerciseForm.GapFill, ExerciseForm.MultipleChoice)
+        )
+        settings.setWorksheetOptions(1, options)
+
+        assertEquals(options, settings.worksheetOptions(1).first())
+        assertNull(settings.worksheetOptions(2).first())
+        // Options a later version wrote with values this one doesn't know are no options, not a crash.
+        assertNull(decodeWorksheetOptions("""{"kind":"Song"}"""))
+        assertNull(decodeWorksheetOptions("not json"))
+        assertEquals(500, decodeWorksheetOptions("""{"count":9000}""")?.count)
+    }
+
     // Keystrokes are saved one field at a time in a single edit each (see setProfileField), which DataStore
     // serializes, so later keystrokes can't be overwritten by earlier ones. One write here, as the note below says.
     @Test
