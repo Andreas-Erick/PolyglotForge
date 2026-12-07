@@ -17,17 +17,26 @@ import kotlin.random.Random
  *    when it takes effort and still works, so the need grows as recall drops, but only down to
  *    [RECALL_FLOOR]: below that a card is not practised but learned again, and counts no more than at it.
  * 2. An island's focus is the need of its cards added up, on top of a small share that every island has
- *    for the cards there are to build from, and then damped ([islandFocus]). The damping is what keeps a
- *    sheet mixed, which serves grammar better than one topic in a row: an island with four times the need
- *    gets twice the sentences, not four times.
+ *    for the studied cards there are to build from, and then damped ([islandFocus]). The damping is what
+ *    keeps a sheet mixed, which serves grammar better than one topic in a row: an island with four times
+ *    the need gets twice the sentences, not four times.
  * 3. The sentences are dealt to the islands in those proportions by stride scheduling ([FocusPlanner]):
  *    evenly through the sheet, so that every batch of a long sheet has the same mix, exactly in the long
  *    run, and with every island coming up sooner or later.
  *
- * A card that was never studied has no need: a sheet is practice for what the learner has met, not a first
- * meeting. A coast nobody has studied yet has no needs at all, and its islands share the sheet by what
- * there is on them, as they did before there was any of this.
+ * A card that was never studied has no need, and no share either, once anything on the islands picked for
+ * the sheet has been studied: a sheet is practice for what the learner has met, not a first meeting. A big
+ * island of new cards doesn't pull the sheet its way, and its cards only fill in where the studied ones run
+ * out ([materialCards]). Where nothing picked has been studied yet, the islands share the sheet by all the
+ * cards there are on them, as they did before there was any of this.
  */
+
+/**
+ * The cards of an island of [cardCount] cards, [studiedCount] of them studied, that its share for its material
+ * is counted from ([islandFocus]): its studied cards once [anyStudied] (anything on the islands picked for the
+ * sheet has been studied), and all of them until then.
+ */
+internal fun materialCards(cardCount: Int, studiedCount: Int, anyStudied: Boolean): Int = if (anyStudied) studiedCount else cardCount
 
 /** Whether the learner has studied [card] at least once. */
 internal fun isStudied(card: WorksheetSourceCard): Boolean = card.stability != null && card.lastReviewed != null
@@ -53,8 +62,8 @@ internal fun practiceNeed(card: WorksheetSourceCard, now: Long): Double {
 }
 
 /**
- * The weight of an island with [cardCount] cards whose needs ([practiceNeed]) add up to [need], when a
- * sheet's sentences are shared out.
+ * The weight of an island with [cardCount] cards to build from ([materialCards]) whose needs ([practiceNeed])
+ * add up to [need], when a sheet's sentences are shared out.
  *
  * Every island has a share for its material: [MATERIAL_FOCUS] for [MATERIAL_CARDS] cards or more, less for
  * fewer, so a sheet still gets around islands that need nothing, and an island of three cards isn't asked
