@@ -28,16 +28,21 @@ private class SkySpace(width: Float, density: Float) {
     fun at(x: Float, y: Float) = Offset(x * sx, y * sy)
 }
 
-/** The sky gradient and the low sun (Snow) or the pale glow (Polar night), kept above the ridges' foot. */
-internal fun DrawScope.drawNordicSkyBase(p: CoastPalette) {
+/**
+ * The sky gradient and the low sun (Snow) or the pale glow (Polar night), kept above the ridges' foot.
+ *
+ * @param lift How bright the sky's light is (see [AuroraLift]): the glow fades below 1 and swells above it.
+ */
+internal fun DrawScope.drawNordicSkyBase(p: CoastPalette, lift: Float = 1f) {
     val space = SkySpace(size.width, density)
     val skyBottom = space.skyBottom
     drawRect(Brush.verticalGradient(listOf(p.oceanSurface, p.oceanGround), startY = 0f, endY = skyBottom), size = Size(size.width, skyBottom))
     clipRect(bottom = skyBottom) {
         val sunCenter = space.at(300f, 132f)
-        val glowRadius = 168f * space.sy
+        val glowRadius = 168f * space.sy * (1f + 0.3f * (lift - 1f).coerceAtLeast(0f))
+        val glow = p.glowColor.copy(alpha = (p.glowColor.alpha * lift).coerceIn(0f, 1f))
         drawCircle(
-            brush = Brush.radialGradient(listOf(p.glowColor, Color.Transparent), center = sunCenter, radius = glowRadius),
+            brush = Brush.radialGradient(listOf(glow, Color.Transparent), center = sunCenter, radius = glowRadius),
             radius = glowRadius,
             center = sunCenter
         )
@@ -50,8 +55,10 @@ internal fun DrawScope.drawNordicSkyBase(p: CoastPalette) {
  * of light; where the platform can't blur (Android before 12), the strokes' layers still soften their edges.
  *
  * @param drift From 0 to 1, slowly: how far along their sway the bands are (0 holds them still).
+ * @param lift How bright the bands are (see [AuroraLift]): 1 as usual, quieter while studying, and above 1 for the
+ *     flare at a session's end, when they also rise a little.
  */
-internal fun DrawScope.drawNordicAurora(p: CoastPalette, drift: Float) {
+internal fun DrawScope.drawNordicAurora(p: CoastPalette, drift: Float, lift: Float = 1f) {
     if (p.aurora <= 0f) return
     val space = SkySpace(size.width, density)
     val sway = sin(drift * 2 * PI).toFloat()
@@ -67,12 +74,13 @@ internal fun DrawScope.drawNordicAurora(p: CoastPalette, drift: Float) {
             i += 3
         }
     }
-    val green = band(AURORA_GREEN, -14f * sway, 6f * sway)
-    val violet = band(AURORA_VIOLET, 12f * sway, 4f * sway)
+    val rise = 14f * (lift - 1f).coerceAtLeast(0f)
+    val green = band(AURORA_GREEN, -14f * sway, 6f * sway - rise)
+    val violet = band(AURORA_VIOLET, 12f * sway, 4f * sway - rise)
     for ((path, color, width) in listOf(Triple(violet, AURORA_VIOLET_COLOR, 18f), Triple(green, AURORA_GREEN_COLOR, 26f))) {
         for (layer in 0 until 3) {
             val w = width * (1.6f - layer * 0.4f) * space.sy
-            drawPath(path, color.copy(alpha = 0.16f * p.aurora), style = Stroke(width = w, cap = StrokeCap.Round))
+            drawPath(path, color.copy(alpha = (0.16f * p.aurora * lift).coerceIn(0f, 1f)), style = Stroke(width = w, cap = StrokeCap.Round))
         }
     }
 }

@@ -106,7 +106,6 @@ import com.andreaserick.languagecoast.ui.theme.nordicLabel
 import com.andreaserick.languagecoast.ui.theme.nordicPalette
 import com.andreaserick.languagecoast.ui.theme.rememberSunLocationAccess
 import com.andreaserick.languagecoast.ui.theme.sunLocationAvailable
-import com.andreaserick.languagecoast.ui.theme.tabular
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.filterNotNull
@@ -247,7 +246,7 @@ fun SettingsScreen(onAboutYou: () -> Unit, focus: String? = null, viewModel: Set
                             FilterChip(
                                 selected = goal == uiState.weeklyGoal,
                                 onClick = { viewModel.setWeeklyGoal(goal) },
-                                label = { Text("$goal", style = MaterialTheme.typography.labelMedium.tabular) },
+                                label = { Text("$goal", style = MaterialTheme.typography.labelMedium) },
                                 colors = coastChipColors(),
                                 border = coastChipBorder(enabled = true, selected = goal == uiState.weeklyGoal),
                                 shape = MaterialTheme.shapes.small
@@ -642,7 +641,7 @@ private fun ReminderSection(
             FilterChip(
                 selected = reminder.time != null,
                 onClick = { showTimePicker = true },
-                label = { Text(reminder.time?.let { formatTime(it) } ?: "Pick a time", style = MaterialTheme.typography.labelMedium.tabular) },
+                label = { Text(reminder.time?.let { formatTime(it) } ?: "Pick a time", style = MaterialTheme.typography.labelMedium) },
                 colors = chipColors,
                 border = coastChipBorder(enabled = true, selected = reminder.time != null),
                 shape = MaterialTheme.shapes.small

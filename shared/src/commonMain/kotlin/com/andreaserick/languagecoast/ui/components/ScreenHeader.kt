@@ -47,7 +47,6 @@ import com.andreaserick.languagecoast.ui.theme.OceanSurface
 import com.andreaserick.languagecoast.ui.theme.palette
 import com.andreaserick.languagecoast.ui.theme.TextPrimary
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
-import com.andreaserick.languagecoast.ui.theme.tabular
 
 /**
  * The title area of every screen, laid out the One UI way: a row for the back arrow (or [leading]) and
@@ -103,7 +102,7 @@ fun ScreenHeader(
             if (overline != null) {
                 Text(
                     text = overline,
-                    style = MaterialTheme.typography.bodySmall.tabular,
+                    style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     modifier = Modifier.padding(bottom = 6.dp)
                 )
@@ -113,7 +112,7 @@ fun ScreenHeader(
                     append(title)
                     if (continuation != null) {
                         append(" ")
-                        withStyle(SpanStyle(color = TextPrimary.copy(alpha = DIMMED_ALPHA))) { append(continuation) }
+                        withStyle(SpanStyle(color = TextPrimary.copy(alpha = dimmedAlpha))) { append(continuation) }
                     }
                 },
                 style = titleStyle,
@@ -127,7 +126,7 @@ fun ScreenHeader(
                 // Subtitles are often counts ("3 of 12 answered"), so their figures keep one width as they change.
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium.tabular,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -136,8 +135,11 @@ fun ScreenHeader(
     }
 }
 
-/** How strongly the second half of a title shows: dimmed, but still well above 4.5:1 on the ground. */
-const val DIMMED_ALPHA = 0.58f
+/**
+ * How strongly the second half of a title shows: dimmed, but still above 4.5:1 on the ground and the ridge behind
+ * it. A light palette needs more of the ink for that (0.58 over Snow's ridge would be 3.3:1).
+ */
+val dimmedAlpha: Float get() = if (palette.isDark) 0.58f else 0.72f
 
 /**
  * The app background: the palette's ground with a soft glow of light in the top right corner (and, for a
@@ -161,7 +163,8 @@ fun OceanBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
             )
         } else null
         Box(modifier = modifier.fillMaxSize().background(OceanGround)) {
-            Spacer(modifier = Modifier.matchParentSize().drawBehind { drawNordicSkyBase(p) })
+            // The lift is read while drawing, so a change of it redraws the sky without recomposing the screen.
+            Spacer(modifier = Modifier.matchParentSize().drawBehind { drawNordicSkyBase(p, AuroraLift.strength.floatValue) })
             if (p.aurora > 0f) {
                 Spacer(
                     modifier = Modifier
@@ -170,7 +173,7 @@ fun OceanBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
                             val radius = AURORA_BLUR_DP.dp.toPx()
                             renderEffect = BlurEffect(radius, radius, TileMode.Decal)
                         }
-                        .drawBehind { drawNordicAurora(p, drift?.value ?: 0f) }
+                        .drawBehind { drawNordicAurora(p, drift?.value ?: 0f, AuroraLift.strength.floatValue) }
                 )
             }
             Spacer(

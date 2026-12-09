@@ -2,7 +2,6 @@ package com.andreaserick.languagecoast
 
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.filled.Language
-import com.andreaserick.languagecoast.ui.theme.Sunlit
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
@@ -373,13 +372,14 @@ private fun AppContent() {
                                     label = { TabLabel(destination, selected) },
                                     selected = selected,
                                     onClick = { openTab(destination) },
-                                    // Aurora's bar: the open tab gets a rose pill behind its icon and a white label.
+                                    // The open tab gets a quiet pill behind its icon: the bar is for finding your way, so it leaves the accent to
+                                    // what there is to do on the screen. The other tabs are in the secondary text colour, readable on Snow too.
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = TextPrimary,
-                                        indicatorColor = Sunlit.copy(alpha = 0.28f),
+                                        indicatorColor = TextPrimary.copy(alpha = 0.10f),
                                         selectedTextColor = TextPrimary,
-                                        unselectedIconColor = TextPrimary.copy(alpha = 0.55f),
-                                        unselectedTextColor = TextPrimary.copy(alpha = 0.55f)
+                                        unselectedIconColor = TextSecondary,
+                                        unselectedTextColor = TextSecondary
                                     )
                                 )
                             }
@@ -418,10 +418,10 @@ private fun AppContent() {
                                     onClick = { openTab(destination) },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = TextPrimary,
-                                        indicatorColor = Sunlit.copy(alpha = 0.28f),
+                                        indicatorColor = TextPrimary.copy(alpha = 0.10f),
                                         selectedTextColor = TextPrimary,
-                                        unselectedIconColor = TextPrimary.copy(alpha = 0.55f),
-                                        unselectedTextColor = TextPrimary.copy(alpha = 0.55f)
+                                        unselectedIconColor = TextSecondary,
+                                        unselectedTextColor = TextSecondary
                                     ),
                                     modifier = Modifier.padding(vertical = 8.dp)
                                 )

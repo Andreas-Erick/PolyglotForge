@@ -88,7 +88,6 @@ import com.andreaserick.languagecoast.ui.theme.TextSecondary
 import kotlinx.datetime.DateTimeUnit
 import com.andreaserick.languagecoast.data.RouteLevel
 import com.andreaserick.languagecoast.ui.theme.SurfaceSelected
-import com.andreaserick.languagecoast.ui.theme.tabular
 import com.andreaserick.languagecoast.ui.components.TileEmoji
 import com.andreaserick.languagecoast.ui.components.TooltipIconButton
 import kotlin.math.roundToInt
@@ -343,7 +342,7 @@ fun StreakCard(
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             "$streakCount",
-                            style = MaterialTheme.typography.headlineMedium.tabular,
+                            style = MaterialTheme.typography.headlineMedium,
                             color = SunlitText
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -363,14 +362,15 @@ fun StreakCard(
                         streakCount == 0 -> "${earned.title} · Finish today's session to start a new streak."
                         else -> "${earned.title} · ${plural(rank.daysToGo, "day")} to ${next.title}"
                     },
-                    style = MaterialTheme.typography.bodyMedium.tabular,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
             }
         }
         if (earned != null && next != null && streakCount > 0) {
             Spacer(modifier = Modifier.height(12.dp))
-            CombProgress(progress = rank.progress, height = 6.dp)
+            // The streak's colour is the palette's second one, violet: the accent is kept for today's work.
+            CombProgress(progress = rank.progress, height = 6.dp, fill = SurfBlue)
         }
         if (today != null) {
             Spacer(modifier = Modifier.height(14.dp))
@@ -379,7 +379,7 @@ fun StreakCard(
         if (weeklyGoal > 0) {
             Spacer(modifier = Modifier.height(14.dp))
             val reached = islandsThisWeek >= weeklyGoal
-            CombProgress(progress = islandsThisWeek.toFloat() / weeklyGoal, bars = 30, height = 6.dp)
+            CombProgress(progress = islandsThisWeek.toFloat() / weeklyGoal, bars = 30, height = 6.dp, fill = SurfBlue)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = buildString {
@@ -520,7 +520,7 @@ fun CoastCard(
                 Spacer(modifier = Modifier.width(10.dp))
                 CombProgress(progress = level.progress, bars = 20, height = 10.dp, modifier = Modifier.weight(1f))
                 Spacer(modifier = Modifier.width(10.dp))
-                Text("${(level.progress * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium.tabular, color = TextSecondary)
+                Text("${(level.progress * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
             }
         }
         if (summary.islandCount > 0) {

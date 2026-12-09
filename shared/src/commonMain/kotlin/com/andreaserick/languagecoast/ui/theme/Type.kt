@@ -44,8 +44,9 @@ fun coastTypography(): Typography {
         displayLarge = style(52, 56, FontWeight.Medium, (-1).sp),
         displayMedium = style(44, 48, FontWeight.Medium, (-0.8).sp),
         displaySmall = style(36, 40, FontWeight.Medium, (-0.6).sp),
-        headlineLarge = style(32, 36, FontWeight.Medium, (-0.5).sp),
-        headlineMedium = style(27, 32, FontWeight.Medium, (-0.4).sp),
+        // Display sizes are tracked in to about -0.025em, so big headlines read set, not loose.
+        headlineLarge = style(32, 36, FontWeight.Medium, (-0.8).sp),
+        headlineMedium = style(27, 32, FontWeight.Medium, (-0.6).sp),
         headlineSmall = style(23, 28, FontWeight.Medium, (-0.2).sp),
         titleLarge = style(20, 26, FontWeight.Medium, (-0.1).sp),
         titleMedium = style(17, 23, FontWeight.Medium),
@@ -59,7 +60,11 @@ fun coastTypography(): Typography {
     )
 }
 
-/** Enables tabular numerals (`tnum`) so counters, timers, download progress, and stats never jitter horizontally. */
+/**
+ * Enables tabular numerals (`tnum`) for figures that change in place (counters, timers, download progress), so
+ * they never jitter. Only for those: in Onest a tabular "1" is as wide as an "8", so a static "12" or "61%" set
+ * this way reads as "1 2" or "6 1 %".
+ */
 val TextStyle.tabular: TextStyle
     get() = copy(fontFeatureSettings = "tnum")
 

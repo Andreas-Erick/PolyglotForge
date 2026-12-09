@@ -61,7 +61,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import com.andreaserick.languagecoast.ui.theme.tabular
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -117,6 +116,7 @@ fun CoastButton(
     enabled: Boolean = true,
     colors: ButtonColors = coastButtonColors(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    border: BorderStroke? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     // A button given the tinted fill gets a fine accent edge, so it still reads as a button; solid ones need none.
@@ -127,7 +127,7 @@ fun CoastButton(
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
         colors = colors,
-        border = if (tinted && enabled) BorderStroke(1.dp, Sunlit.copy(alpha = 0.5f)) else null,
+        border = border ?: if (tinted && enabled) BorderStroke(1.dp, Sunlit.copy(alpha = 0.5f)) else null,
         contentPadding = contentPadding,
         content = content
     )
@@ -147,6 +147,8 @@ fun CoastSecondaryButton(
         modifier = modifier,
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(containerColor = SurfaceRaised, contentColor = TextPrimary),
+        // A hairline edge: the raised fill alone is barely a step from a card, and would read as a label in a well.
+        border = if (enabled) BorderStroke(1.dp, TextPrimary.copy(alpha = 0.14f)) else null,
         contentPadding = contentPadding,
         content = content
     )
@@ -211,7 +213,7 @@ fun RowScope.ButtonCountLabel(action: String, count: Int, countDescription: Stri
         ) {
             Text(
                 text = if (count > 999) "999+" else "$count",
-                style = MaterialTheme.typography.labelMedium.tabular,
+                style = MaterialTheme.typography.labelMedium,
                 color = badgeTextColor,
                 maxLines = 1
             )
@@ -391,8 +393,8 @@ fun Pill(
     Surface(shape = RoundedCornerShape(percent = 50), color = container, contentColor = content, modifier = modifier) {
         Text(
             text = text,
-            // Tabular, so a count that changes ("2/5" to "3/5") doesn't change the pill's width.
-            style = MaterialTheme.typography.labelSmall.tabular,
+            // Proportional figures: Onest's tabular "1" leaves a gap ("A 1", "1 2 due") in a label that doesn't tick.
+            style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -402,7 +404,8 @@ fun Pill(
 
 /**
  * A rounded square holding an icon, an emoji or a language code at the start of a row or card, the way One UI
- * marks its list rows: tinted with the accent, with icons inside drawn in the accent too.
+ * marks its list rows: a neutral raised tile, so flags and emoji sit on it calmly, with icons inside drawn in the
+ * accent. The accent itself is kept for what there is to do.
  */
 @Composable
 fun IconTile(modifier: Modifier = Modifier, size: Dp = 44.dp, content: @Composable () -> Unit) {
@@ -410,7 +413,7 @@ fun IconTile(modifier: Modifier = Modifier, size: Dp = 44.dp, content: @Composab
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
-            .background(Sunlit.copy(alpha = 0.18f), RoundedCornerShape(size * 0.34f)),
+            .background(SurfaceRaised, RoundedCornerShape(size * 0.34f)),
         content = { CompositionLocalProvider(LocalContentColor provides SunlitText) { content() } }
     )
 }

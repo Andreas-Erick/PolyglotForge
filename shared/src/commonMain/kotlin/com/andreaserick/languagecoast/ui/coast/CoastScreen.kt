@@ -72,7 +72,6 @@ import com.andreaserick.languagecoast.ui.theme.Sunlit
 import com.andreaserick.languagecoast.ui.theme.SunlitText
 import com.andreaserick.languagecoast.ui.theme.TextPrimary
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
-import com.andreaserick.languagecoast.ui.theme.tabular
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -422,8 +421,8 @@ fun IslandCard(
             )
             Text(plural(summary.cardCount, "card"), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             when {
-                summary.reviewCount > 0 -> Text("${summary.reviewCount} due", style = MaterialTheme.typography.labelMedium.tabular, color = SunlitText)
-                summary.newCount > 0 -> Text("${summary.newCount} new", style = MaterialTheme.typography.labelMedium.tabular, color = Seafoam)
+                summary.reviewCount > 0 -> Text("${summary.reviewCount} due", style = MaterialTheme.typography.labelMedium, color = SunlitText)
+                summary.newCount > 0 -> Text("${summary.newCount} new", style = MaterialTheme.typography.labelMedium, color = Seafoam)
                 else -> Text(lastStudiedLabel(island.lastStudied, today), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
             // How much of the island is learned: the cards studied at least once.

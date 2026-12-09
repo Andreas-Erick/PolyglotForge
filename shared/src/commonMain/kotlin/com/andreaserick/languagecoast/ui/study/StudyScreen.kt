@@ -138,6 +138,13 @@ import com.andreaserick.languagecoast.ui.components.ContentCard
 import com.andreaserick.languagecoast.ui.components.EditCardSheet
 import com.andreaserick.languagecoast.ui.components.EmptyState
 import com.andreaserick.languagecoast.ui.components.FeedbackKind
+import com.andreaserick.languagecoast.ui.components.StudySky
+import com.andreaserick.languagecoast.ui.components.feedbackKind
+import com.andreaserick.languagecoast.ui.theme.palette
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import com.andreaserick.languagecoast.ui.components.IconTile
 import com.andreaserick.languagecoast.ui.components.LocalFeedback
 import com.andreaserick.languagecoast.ui.components.LocalReducedMotion
@@ -243,6 +250,8 @@ fun StudyScreen(
     val learning = uiState.learning
     val introducing = uiState.introducing
     val inSession = uiState.hasCards && !uiState.isCaughtUp && !uiState.isSessionComplete && (currentCard != null || learning != null || introducing != null)
+    // The sky dims while cards are studied, brightens as the session goes and flares once it is done.
+    StudySky(inSession = inSession, progress = uiState.progress, finished = uiState.isSessionComplete && uiState.countsAsStudied)
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (inSession) {
@@ -546,6 +555,13 @@ private const val SWIPE_THRESHOLD_DP = 110
 /** How long the flip card takes to turn over, in milliseconds. */
 private const val FLIP_MILLIS = 400
 
+/** How long the session's end screen takes to fade in, and its numbers to count up. */
+private const val ENTRANCE_MILLIS = 300
+private const val COUNT_UP_MILLIS = 600
+
+/** How long a graded card takes to leave the screen. */
+private const val EXIT_MILLIS = 180
+
 /** How high the row of buttons under the flip card is, so that it doesn't resize when the card is flipped. */
 private val GradeRowHeight = 68.dp
 
@@ -605,11 +621,23 @@ fun FlipStudyView(
     val feedback = LocalFeedback.current
     val scope = rememberCoroutineScope()
     val offsetX = remember(currentCard.cardId) { Animatable(0f) }
+    // Hard sends the card down rather than to a side.
+    val offsetY = remember(currentCard.cardId) { Animatable(0f) }
+    var cardWidth by remember { mutableIntStateOf(0) }
     val thresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD_DP.dp.toPx() }
     // Reversed, the translation is the question, so explaining its words would give the answer away.
     val hasDictionary = !isReversed && onExplain != null
 
     val reducedMotion = com.andreaserick.languagecoast.ui.components.LocalReducedMotion.current
+    // The card's turn (snapping with reduced motion). Its own value, not a state animation, so grading can reset it.
+    val rotation = remember(currentCard.cardId) { Animatable(if (isFlipped) 180f else 0f) }
+    LaunchedEffect(isFlipped, reducedMotion) {
+        val target = if (isFlipped) 180f else 0f
+        if (reducedMotion) rotation.snapTo(target) else rotation.animateTo(target, tween(durationMillis = FLIP_MILLIS))
+    }
+    // The face that shows switches when the card is edge-on, halfway through the turn, so neither side is ever
+    // seen mirrored.
+    val showBack = rotation.value > 90f
     // A new card settles into place rather than just appearing, which makes the change easy to notice.
     val arrival = remember(currentCard.cardId) { Animatable(if (reducedMotion) 1f else 0f) }
     // Keyed on the card, not its ID: graded Again with one card left, the same card comes back and must be gradable again.
@@ -620,12 +648,25 @@ fun FlipStudyView(
 
     // Again re-queues the card, so with one card left the same card comes back: reset it explicitly.
     // Guard against rapid double-taps grading the next card before recomposition settles.
+    // A graded card leaves the way it was graded (Again to the left, Good and Easy to the right, Hard down), then
+    // the next one settles in; with reduced motion it is simply replaced.
     fun grade(grade: Grade) {
         if (gradedCardId == currentCard.cardId) return
         gradedCardId = currentCard.cardId
-        feedback.play(if (grade == Grade.Again) FeedbackKind.Failure else FeedbackKind.Success)
+        feedback.play(grade.feedbackKind)
         scope.launch {
+            if (!reducedMotion && cardWidth > 0) {
+                val exit = tween<Float>(durationMillis = EXIT_MILLIS, easing = FastOutLinearInEasing)
+                when (grade) {
+                    Grade.Again -> offsetX.animateTo(-cardWidth * 1.2f, exit)
+                    Grade.Hard -> offsetY.animateTo(cardWidth * 0.9f, exit)
+                    Grade.Good, Grade.Easy -> offsetX.animateTo(cardWidth * 1.2f, exit)
+                }
+            }
             offsetX.snapTo(0f)
+            offsetY.snapTo(0f)
+            // Straight back to the front, so the next card (or this one again, after Again) never shows its answer turning.
+            rotation.snapTo(0f)
             isFlipped = false
             onGrade(grade)
         }
@@ -636,17 +677,11 @@ fun FlipStudyView(
         isFlipped = !isFlipped
     }
 
-    // Animate the card rotation (snap immediately when OS reduced-motion is enabled).
-    val rotation by animateFloatAsState(
-        targetValue = if (isFlipped) 180f else 0f,
-        animationSpec = tween(durationMillis = if (reducedMotion) 0 else FLIP_MILLIS),
-        label = "flip"
-    )
 
     val faceLanguage = when {
-        isReversed && !isFlipped -> targetLang
-        isReversed && isFlipped -> nativeLang
-        !isReversed && !isFlipped -> nativeLang
+        isReversed && !showBack -> targetLang
+        isReversed && showBack -> nativeLang
+        !isReversed && !showBack -> nativeLang
         else -> targetLang
     }
     val question = if (isReversed) currentCard.targetText else currentCard.nativeText
@@ -655,7 +690,7 @@ fun FlipStudyView(
     val answerLang = if (isReversed) nativeLang else targetLang
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth().onSizeChanged { cardWidth = it.width }) {
             // Shown behind the card while it is dragged, to tell which way grades it how.
             if (isFlipped && offsetX.value != 0f) {
                 SwipeLabel(offset = offsetX.value, thresholdPx = thresholdPx)
@@ -718,9 +753,10 @@ fun FlipStudyView(
                         )
                     }
                     .graphicsLayer {
-                        rotationY = rotation
+                        rotationY = rotation.value
                         cameraDistance = 12f * density
                         translationX = offsetX.value
+                        translationY = offsetY.value
                         rotationZ = offsetX.value / 40f
                         alpha = arrival.value
                         scaleX = 0.97f + 0.03f * arrival.value
@@ -734,7 +770,7 @@ fun FlipStudyView(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer { rotationY = if (isFlipped) 180f else 0f }
+                        .graphicsLayer { rotationY = if (showBack) 180f else 0f }
                 ) {
                     Text(
                         text = listOf(islandName, faceLanguage).filter { it.isNotEmpty() }.joinToString(" · "),
@@ -747,7 +783,7 @@ fun FlipStudyView(
                             .padding(start = 24.dp, end = 56.dp, top = 20.dp)
                     )
                     // The translation can be heard once it is showing or, when it is the question, right away.
-                    if (onSpeak != null && (isFlipped || isReversed)) {
+                    if (onSpeak != null && (showBack || isReversed)) {
                         IconButton(
                             onClick = onSpeak,
                             modifier = Modifier
@@ -776,7 +812,7 @@ fun FlipStudyView(
                                 .verticalScroll(rememberScrollState())
                                 .padding(horizontal = 24.dp)
                         ) {
-                            if (isFlipped) {
+                            if (showBack) {
                                 Text(inLanguage(question, questionLang), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
                                 HorizontalDivider(color = CardEdge, modifier = Modifier.padding(vertical = 16.dp))
                                 Box(modifier = Modifier.bringIntoViewRequester(answerInView)) {
@@ -788,7 +824,7 @@ fun FlipStudyView(
                         }
                     }
 
-                    if (!isFlipped) {
+                    if (!showBack) {
                         Text(
                             text = "Tap to flip",
                             style = MaterialTheme.typography.bodySmall,
@@ -1028,7 +1064,7 @@ fun TypeStudyView(
     fun grade(grade: Grade, playFeedback: Boolean) {
         if (isGraded) return
         isGraded = true
-        if (playFeedback) feedback.play(if (grade == Grade.Again) FeedbackKind.Failure else FeedbackKind.Success)
+        if (playFeedback) feedback.play(grade.feedbackKind)
         onGrade(grade)
     }
 
@@ -1210,9 +1246,15 @@ fun SessionCompleteView(
         if (reducedMotion) markScale.snapTo(1f)
         else markScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
     }
+    // The screen fades in over the last card's exit rather than cutting to it.
+    val entrance = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    LaunchedEffect(reducedMotion) {
+        if (reducedMotion) entrance.snapTo(1f) else entrance.animateTo(1f, tween(ENTRANCE_MILLIS, easing = FastOutSlowInEasing))
+    }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (isCounted && !reducedMotion) Confetti(modifier = Modifier.fillMaxSize())
+    Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = entrance.value }) {
+        // Under a sky with aurora the flare above (see StudySky) is the celebration; a sky without one gets confetti.
+        if (isCounted && !reducedMotion && palette.aurora <= 0f) Confetti(modifier = Modifier.fillMaxSize())
 
         Column(
             modifier = Modifier
@@ -1274,10 +1316,10 @@ fun SessionCompleteView(
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min)
                 ) {
-                    StatTile(value = "$reviewedCount", label = if (reviewedCount == 1) "card" else "cards", modifier = Modifier.weight(1f).fillMaxHeight())
-                    if (scope == StudyScope.Daily) StatTile(value = "$keptCount", label = "new", modifier = Modifier.weight(1f).fillMaxHeight())
-                    else StatTile(value = "$againCount", label = "needed again", modifier = Modifier.weight(1f).fillMaxHeight())
-                    StatTile(value = "$streakCount", label = "day streak", modifier = Modifier.weight(1f).fillMaxHeight())
+                    StatTile(value = reviewedCount, label = if (reviewedCount == 1) "card" else "cards", modifier = Modifier.weight(1f).fillMaxHeight())
+                    if (scope == StudyScope.Daily) StatTile(value = keptCount, label = "new", modifier = Modifier.weight(1f).fillMaxHeight())
+                    else StatTile(value = againCount, label = "needed again", modifier = Modifier.weight(1f).fillMaxHeight())
+                    StatTile(value = streakCount, label = "day streak", modifier = Modifier.weight(1f).fillMaxHeight())
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -1364,13 +1406,19 @@ private fun SessionEndButtons(scope: StudyScope, onPracticeAll: (() -> Unit)?, o
     }
 }
 
-/** A large [value] with a short [label] below it, for the session summary. */
+/** A large [value] with a short [label] below it, for the session summary. The number counts up to [value] as it appears. */
 @Composable
-private fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
+private fun StatTile(value: Int, label: String, modifier: Modifier = Modifier) {
+    val reducedMotion = com.andreaserick.languagecoast.ui.components.LocalReducedMotion.current
+    val counted = remember { Animatable(if (reducedMotion) value.toFloat() else 0f) }
+    LaunchedEffect(value, reducedMotion) {
+        if (reducedMotion) counted.snapTo(value.toFloat())
+        else counted.animateTo(value.toFloat(), tween(COUNT_UP_MILLIS, delayMillis = ENTRANCE_MILLIS / 2, easing = FastOutSlowInEasing))
+    }
     ContentCard(modifier = modifier, padding = PaddingValues(vertical = 16.dp, horizontal = 8.dp)) {
-        val valueStyle = MaterialTheme.typography.headlineSmall.tabular
+        val valueStyle = MaterialTheme.typography.headlineSmall
         Text(
-            value,
+            "${counted.value.roundToInt()}",
             style = valueStyle,
             textAlign = TextAlign.Center,
             maxLines = 1,

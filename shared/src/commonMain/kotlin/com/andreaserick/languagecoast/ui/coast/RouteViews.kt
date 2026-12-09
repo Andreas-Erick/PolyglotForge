@@ -81,7 +81,6 @@ import com.andreaserick.languagecoast.ui.theme.Sunlit
 import com.andreaserick.languagecoast.ui.theme.SunlitText
 import com.andreaserick.languagecoast.ui.theme.TextPrimary
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
-import com.andreaserick.languagecoast.ui.theme.tabular
 import kotlin.math.roundToInt
 
 /** "34%". */
@@ -125,7 +124,7 @@ internal fun RouteCard(
                 Text(current.level.can, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Text(percent(current.progress), style = MaterialTheme.typography.headlineSmall.tabular, color = SunlitText)
+            Text(percent(current.progress), style = MaterialTheme.typography.headlineSmall, color = SunlitText)
         }
         LevelStepper(route = route, modifier = Modifier.padding(top = 16.dp))
         if (waiting > 0) {
@@ -225,7 +224,7 @@ internal fun LevelStepper(route: Route, modifier: Modifier = Modifier) {
             shown.forEach { level ->
                 Text(
                     text = if (level.isComplete) "Reached" else "${level.onCoast} of ${level.stops.size} topics",
-                    style = MaterialTheme.typography.labelSmall.tabular,
+                    style = MaterialTheme.typography.labelSmall,
                     color = if (level.level == current) TextPrimary else TextSecondary,
                     // A narrow phone breaks "12 of 14 topics" over two lines rather than cutting it off.
                     maxLines = 2,
@@ -387,7 +386,7 @@ private fun LevelHeader(level: RouteLevel, busy: Boolean, onAddTopics: () -> Uni
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("${level.level.title} · ${percent(level.progress)}", style = MaterialTheme.typography.titleMedium.tabular, modifier = Modifier.semantics { heading() })
+                Text("${level.level.title} · ${percent(level.progress)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(level.level.can, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
         }

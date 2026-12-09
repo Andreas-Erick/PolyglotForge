@@ -754,7 +754,7 @@ private fun AreaTab(title: String, inBrief: Int, selected: Boolean, onSelect: ()
                     .background(Sunlit, CircleShape)
                     .padding(horizontal = 5.dp)
             ) {
-                Text("${inBrief.coerceAtLeast(1)}", style = MaterialTheme.typography.labelSmall.tabular, color = OnSunlit, maxLines = 1)
+                Text("${inBrief.coerceAtLeast(1)}", style = MaterialTheme.typography.labelSmall, color = OnSunlit, maxLines = 1)
             }
         }
         Box(

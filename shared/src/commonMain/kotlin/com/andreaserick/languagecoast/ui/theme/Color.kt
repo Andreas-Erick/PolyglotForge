@@ -263,7 +263,8 @@ val SnowPalette = CoastPalette(
     surfBlue = Color(0xFF5C3F7A),
     waveLine = Color(0xFFC9D6DA),
     streakToday = Color(0xFFB4C4CB),
-    chipContainer = Color(0x141F4E6B),
+    // Neutral ink: a chip at rest is a step darker than the ground, and only a picked one takes the accent.
+    chipContainer = Color(0x0F17252A),
     isDark = false,
     // The low winter sun behind the ridge.
     glow = Color(0x80F7E6C4),
@@ -299,7 +300,8 @@ val PolarNightPalette = CoastPalette(
     surfBlue = Color(0xFFC4B5FD),
     waveLine = Color(0x1FFFFFFF),
     streakToday = Color(0x33FFFFFF),
-    chipContainer = Color(0x1F7FE3BE),
+    // Neutral ice: a chip or field at rest is a step lighter than the ground, and only a picked one takes the accent.
+    chipContainer = Color(0x14E6EEF0),
     isDark = true,
     stars = 1f,
     glow = Color(0x335FE0B0),

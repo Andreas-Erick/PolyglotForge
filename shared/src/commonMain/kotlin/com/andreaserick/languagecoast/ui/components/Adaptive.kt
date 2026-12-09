@@ -51,10 +51,14 @@ val ColumnGap = 24.dp
  * Two columns side by side where there is room for them ([isTwoColumn]), one after the other where there isn't.
  * Called inside a scrolling column, so on a tablet both columns scroll together as one page, and something
  * scrolled to by its position (Settings' sections) is found in either.
+ *
+ * @param firstWeight How much wider than the second the first column is: above 1 where the first holds the screen's
+ *     focus (Today's session), so it isn't squeezed to the width of what sits beside it.
  */
 @Composable
 fun ColumnScope.TwoColumns(
     spacing: Dp,
+    firstWeight: Float = 1f,
     first: @Composable ColumnScope.() -> Unit,
     second: @Composable ColumnScope.() -> Unit
 ) {
@@ -64,7 +68,7 @@ fun ColumnScope.TwoColumns(
             verticalAlignment = Alignment.Top,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing), modifier = Modifier.weight(1f), content = first)
+            Column(verticalArrangement = Arrangement.spacedBy(spacing), modifier = Modifier.weight(firstWeight), content = first)
             Column(verticalArrangement = Arrangement.spacedBy(spacing), modifier = Modifier.weight(1f), content = second)
         }
     } else {

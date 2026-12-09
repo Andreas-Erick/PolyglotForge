@@ -6,7 +6,7 @@ import platform.AudioToolbox.AudioServicesPlaySystemSound
 actual fun playFeedbackSound(kind: FeedbackKind) {
     val soundId: UInt = when (kind) {
         FeedbackKind.Tap -> 1104u
-        FeedbackKind.Success -> 1057u
+        FeedbackKind.Success, FeedbackKind.Hard, FeedbackKind.Easy -> 1057u
         FeedbackKind.Failure -> 1053u
     }
     AudioServicesPlaySystemSound(soundId)
