@@ -216,6 +216,18 @@ AI can make mistakes. Every card can be checked and edited, and answers to your 
 • Buttons and labels fit on small phones and with large text.
 ```
 
+**What's new in 5.3.0** (draft for the Google Play release notes and the GitHub Release; 438 of 500 characters):
+
+```text
+• Green now marks only what to do next, so the main button stands out.
+• Numbers read cleanly: no more gaps like "1 2-day streak".
+• The night sky dims while you study, brightens as you go and lights up when you finish.
+• Cards fly off the way you grade them, and their text is never mirrored as they turn.
+• Hard, Good and Easy each feel different.
+• The Studio counts the seconds while the AI works.
+• Better contrast in the Snow theme.
+```
+
 **Version 3.0 in one paragraph** (for anyone who asks what the 3.x line added):
 
 ```text
