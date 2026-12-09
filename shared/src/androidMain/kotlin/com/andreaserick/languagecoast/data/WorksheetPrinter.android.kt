@@ -3,27 +3,23 @@ package com.andreaserick.languagecoast.data
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.graphics.fonts.Font
-import android.graphics.fonts.FontFamily
-import android.graphics.fonts.FontStyle
 import android.graphics.pdf.PdfDocument
-import android.os.Build
 import android.os.LocaleList
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import com.andreaserick.languagecoast.resources.Res
+import com.andreaserick.languagecoast.ui.brand.LONGSHIP_ASPECT
+import com.andreaserick.languagecoast.ui.brand.MarkGround
+import com.andreaserick.languagecoast.ui.brand.OnestFaces
+import com.andreaserick.languagecoast.ui.brand.drawLongship
 import java.io.File
 import java.io.IOException
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlin.math.PI
 import kotlin.math.ceil
-import kotlin.math.cos
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,7 +36,7 @@ class AndroidWorksheetPrinter(private val context: Context) : WorksheetPrinter {
     override suspend fun print(worksheet: Worksheet): WorksheetPdf? = withContext(Dispatchers.IO) {
         try {
             val paper = Paper.of(Locale.getDefault())
-            val pages = SheetLayout(worksheet, paper, loadFonts()).pages()
+            val pages = SheetLayout(worksheet, paper, OnestFaces.load(context)).pages()
             val document = PdfDocument()
             try {
                 pages.forEachIndexed { index, draw ->
@@ -65,46 +61,6 @@ class AndroidWorksheetPrinter(private val context: Context) : WorksheetPrinter {
         }
     }
 
-    /**
-     * The app's typeface in the weights the sheet uses. Nunito is one variable font file among the shared
-     * resources; Android wants a file to read it from, so it is copied to the cache once. Without it the
-     * sheet falls back to the phone's own typeface, as it does for scripts Nunito doesn't cover (Greek,
-     * Arabic, Chinese, ...). Where Android lets an app say so (10 and later), that fallback is named as the
-     * phone's sans-serif in the same weight, so those letters match the rest of the sheet.
-     */
-    private suspend fun loadFonts(): Fonts {
-        val file = File(context.cacheDir, "nunito.ttf")
-        val readable = try {
-            if (!file.exists() || file.length() == 0L) file.writeBytes(Res.readBytes("font/nunito.ttf"))
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logError(TAG, "Couldn't read the app's font", e)
-            false
-        }
-        fun weight(value: Int, fallback: Typeface): Typeface {
-            if (!readable) return fallback
-            return runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val font = Font.Builder(file).setFontVariationSettings("'wght' $value").setWeight(value).build()
-                    Typeface.CustomFallbackBuilder(FontFamily.Builder(font).build())
-                        .setStyle(FontStyle(value, FontStyle.FONT_SLANT_UPRIGHT))
-                        .setSystemFallback("sans-serif")
-                        .build()
-                } else {
-                    Typeface.Builder(file).setFontVariationSettings("'wght' $value").build()
-                }
-            }.getOrNull() ?: fallback
-        }
-        return Fonts(
-            medium = weight(500, Typeface.DEFAULT),
-            semiBold = weight(600, Typeface.DEFAULT),
-            bold = weight(700, Typeface.DEFAULT_BOLD),
-            extraBold = weight(800, Typeface.DEFAULT_BOLD)
-        )
-    }
-
     private companion object {
         const val TAG = "WorksheetPrinter"
 
@@ -112,8 +68,6 @@ class AndroidWorksheetPrinter(private val context: Context) : WorksheetPrinter {
         const val SHARED_FOLDER = "shared"
     }
 }
-
-private class Fonts(val medium: Typeface, val semiBold: Typeface, val bold: Typeface, val extraBold: Typeface)
 
 /** A page size in points (1/72 inch). */
 private class Paper(val width: Int, val height: Int) {
@@ -125,15 +79,16 @@ private class Paper(val width: Int, val height: Int) {
     }
 }
 
-// Ink for paper: the light theme's text colours, and the sunlit accent as the one spot of colour.
-private const val INK = 0xFF1F1C33.toInt()
-private const val INK_SOFT = 0xFF4E4A66.toInt()
-private const val WRITING_LINE = 0xFFC9C5D9.toInt()
-private const val HAIRLINE = 0xFFDEDBE8.toInt()
-private const val WAVE = 0xFFC4C2DC.toInt()
-private const val WAVE_SOFT = 0xFFABA7CF.toInt()
-private const val SUN = 0xFFF29A5B.toInt()
-private const val SUN_PALE = 0xFFFDE9DA.toInt()
+// Ink for paper: Snow's text colours, and its fjord blue as the one spot of colour.
+private const val INK = 0xFF17252A.toInt()
+private const val INK_SOFT = 0xFF4E6066.toInt()
+private const val WRITING_LINE = 0xFFC2CFD3.toInt()
+private const val HAIRLINE = 0xFFD6DFDD.toInt()
+private const val FJORD = 0xFF1F4E6B.toInt()
+private const val FJORD_PALE = 0xFFDCE6EA.toInt()
+
+/** A chip at rest: a step darker than the paper, like the app's neutral chips. */
+private const val CHIP = 0xFFE9EEEC.toInt()
 
 /** Something drawn below what came before it on a page: a sentence with its lines, an answer, a heading. */
 private class Block(val height: Float, val draw: (canvas: Canvas, top: Float) -> Unit)
@@ -144,7 +99,7 @@ private class Block(val height: Float, val draw: (canvas: Canvas, top: Float) ->
  * sheet has its exercises in their place, grouped by form as [customSheetLayout] says, each with a box to
  * write the answer in.
  */
-private class SheetLayout(private val sheet: Worksheet, private val paper: Paper, private val fonts: Fonts) {
+private class SheetLayout(private val sheet: Worksheet, private val paper: Paper, fonts: OnestFaces) {
     private val margin = 52f
     private val left = margin
     private val right = paper.width - margin
@@ -164,13 +119,19 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
             letterSpacing = spacing
         }
 
-    private val label = paint(fonts.extraBold, 7.5f, INK_SOFT, spacing = 0.14f)
-    private val coastTitle = paint(fonts.extraBold, 20f, INK)
-    private val dateText = paint(fonts.semiBold, 10.5f, INK)
-    private val heading = paint(fonts.extraBold, 16f, INK)
-    private val chipText = paint(fonts.bold, 8.5f, INK)
-    private val instruction = paint(fonts.medium, 10f, INK_SOFT)
-    private val number = paint(fonts.extraBold, 8.5f, INK).apply { textAlign = Paint.Align.CENTER }
+    // Onest as the app sets it: titles in a calm medium weight tracked in a little, text regular or medium,
+    // markings in small semibold capitals.
+    private val regular = fonts.weight(400)
+    private val medium = fonts.weight(500)
+    private val semiBold = fonts.weight(600)
+
+    private val label = paint(semiBold, 7f, INK_SOFT, spacing = 0.16f)
+    private val coastTitle = paint(medium, 20f, INK, spacing = -0.015f)
+    private val dateText = paint(medium, 10.5f, INK_SOFT)
+    private val heading = paint(medium, 17f, INK, spacing = -0.012f)
+    private val chipText = paint(medium, 8.5f, INK)
+    private val instruction = paint(regular, 10f, INK_SOFT)
+    private val number = paint(semiBold, 8.5f, FJORD).apply { textAlign = Paint.Align.CENTER }
 
     /**
      * The languages of the sentences, for the paints that draw them: the coast's first, then the learner's,
@@ -186,14 +147,14 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
     private fun sentencePaint(typeface: Typeface, size: Float, color: Int) = paint(typeface, size, color).apply { textLocales = sentenceLocales }
 
     /** Three digits only fit a sentence's badge a size smaller. */
-    private val smallNumber = paint(fonts.extraBold, 7f, INK).apply { textAlign = Paint.Align.CENTER }
-    private val sentenceText = sentencePaint(fonts.semiBold, 12.5f, INK)
+    private val smallNumber = paint(semiBold, 7f, FJORD).apply { textAlign = Paint.Align.CENTER }
+    private val sentenceText = sentencePaint(medium, 12.5f, INK)
     /** A multiple-choice exercise's options: as clear as its task, a little smaller. */
-    private val optionText = sentencePaint(fonts.medium, 11.5f, INK)
-    private val answerNumber = paint(fonts.extraBold, 9.5f, INK_SOFT).apply { textAlign = Paint.Align.RIGHT }
-    private val answerText = sentencePaint(fonts.semiBold, 11.5f, INK)
-    private val answerQuestion = sentencePaint(fonts.medium, 9f, INK_SOFT)
-    private val footer = paint(fonts.semiBold, 7.5f, INK_SOFT)
+    private val optionText = sentencePaint(regular, 11.5f, INK)
+    private val answerNumber = paint(semiBold, 9.5f, INK_SOFT).apply { textAlign = Paint.Align.RIGHT }
+    private val answerText = sentencePaint(medium, 11.5f, INK)
+    private val answerQuestion = sentencePaint(regular, 9f, INK_SOFT)
+    private val footer = paint(medium, 7.5f, INK_SOFT)
 
     /** How far an answer is indented past its number: room for the sheet's largest one. */
     private val answerIndent = maxOf(26f, answerNumber.measureText("${sheet.exerciseCount}") + 12f)
@@ -344,7 +305,7 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
             var x = if (beside) right - chipsWidth else left
             chips.forEachIndexed { index, chip ->
                 val width = chipWidths[index]
-                canvas.drawRoundRect(RectF(x, top + chipsTop, x + width, top + chipsTop + CHIP_HEIGHT), CHIP_HEIGHT / 2, CHIP_HEIGHT / 2, fill(SUN_PALE))
+                canvas.drawRoundRect(RectF(x, top + chipsTop, x + width, top + chipsTop + CHIP_HEIGHT), CHIP_HEIGHT / 2, CHIP_HEIGHT / 2, fill(CHIP))
                 canvas.drawText(chip, x + CHIP_PADDING, top + chipsTop + CHIP_HEIGHT / 2 - (chipText.ascent() + chipText.descent()) / 2, chipText)
                 x += width + CHIP_GAP
             }
@@ -377,14 +338,15 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
     }
 
     /**
-     * The band both parts of the sheet open with: the sun-on-horizon mark and the coast's name on the left,
-     * [kind] and the date on the right, and the app's wave line under them.
+     * The band both parts of the sheet open with: the longship and the language's name on the left, [kind]
+     * and the date on the right, and a hairline rule under them, as the app rules its sections.
      */
     private fun drawBanner(canvas: Canvas, top: Float, kind: String) {
-        drawMark(canvas, left, top, height = 30f)
-        val textLeft = left + 50f
-        canvas.drawText("POLYGLOT STUDIO", textLeft, top + 9f, label)
-        // The date keeps its place; a long coast name is shrunk to fit beside it rather than run into it.
+        val markWidth = MARK_HEIGHT * LONGSHIP_ASPECT
+        drawLongship(canvas, left, top + 2f, width = markWidth, ground = MarkGround.Light)
+        val textLeft = left + markWidth + 12f
+        canvas.drawText("POLYGLOT FORGE", textLeft, top + 9f, label)
+        // The date keeps its place; a long language name is shrunk to fit beside it rather than run into it.
         val date = sheet.date.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
         val rightColumn = maxOf(dateText.measureText(date), label.measureText(kind))
         val name = TextPaint(coastTitle)
@@ -393,9 +355,8 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
         canvas.drawText(sheet.coastName, textLeft, top + 29f, name)
         canvas.drawText(kind, right - label.measureText(kind), top + 9f, label)
         canvas.drawText(date, right - dateText.measureText(date), top + 29f, dateText)
-        // The wave line the app draws under its screen titles: five waves across.
-        val length = contentWidth / 5
-        canvas.drawPath(wavePath(left, right, top + BANNER_HEIGHT - 3f, amplitude = 2.4f, crest = left + length / 4, length = length), stroke(WAVE, 1f))
+        val ruleY = top + BANNER_HEIGHT - 3f
+        canvas.drawLine(left, ruleY, right, ruleY, stroke(WRITING_LINE, 0.8f))
     }
 
     /**
@@ -417,7 +378,7 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
             val middle = top + text.getLineBottom(0) / 2f
             val badge = if (mirrored) right - BADGE_RADIUS else left + BADGE_RADIUS
             val textLeft = if (mirrored) left else left + numberColumn
-            canvas.drawCircle(badge, middle, BADGE_RADIUS, fill(SUN_PALE))
+            canvas.drawCircle(badge, middle, BADGE_RADIUS, fill(FJORD_PALE))
             val digits = if (index < 100) number else smallNumber
             canvas.drawText("$index", badge, middle - (digits.ascent() + digits.descent()) / 2, digits)
             canvas.drawLayout(text, textLeft, top)
@@ -460,7 +421,7 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
             val middle = taskTop + text.getLineBottom(0) / 2f
             val badge = if (mirrored) right - BADGE_RADIUS else left + BADGE_RADIUS
             val textLeft = if (mirrored) left else left + numberColumn
-            canvas.drawCircle(badge, middle, BADGE_RADIUS, fill(SUN_PALE))
+            canvas.drawCircle(badge, middle, BADGE_RADIUS, fill(FJORD_PALE))
             val digits = if (row.number < 100) number else smallNumber
             canvas.drawText("${row.number}", badge, middle - (digits.ascent() + digits.descent()) / 2, digits)
             canvas.drawLayout(text, textLeft, taskTop)
@@ -496,7 +457,7 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
             val middle = taskTop + text.getLineBottom(0) / 2f
             val badge = if (mirrored) right - BADGE_RADIUS else left + BADGE_RADIUS
             val textLeft = if (mirrored) left else left + numberColumn
-            canvas.drawCircle(badge, middle, BADGE_RADIUS, fill(SUN_PALE))
+            canvas.drawCircle(badge, middle, BADGE_RADIUS, fill(FJORD_PALE))
             val digits = if (row.number < 100) number else smallNumber
             canvas.drawText("${row.number}", badge, middle - (digits.ascent() + digits.descent()) / 2, digits)
             canvas.drawLayout(text, textLeft, taskTop)
@@ -533,44 +494,12 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
         canvas.drawText(pages, right - footer.measureText(pages), baseline, footer)
     }
 
-    /**
-     * The app's mark, a sun on the horizon over two waves, [height] points high with its top left corner at
-     * ([x], [top]). The shapes follow the launcher icon's vector, in ink that suits white paper.
-     */
-    private fun drawMark(canvas: Canvas, x: Float, top: Float, height: Float) {
-        // The mark fills the icon's 108-unit viewport from (22.5, 30.5) to (85.5, 77.8).
-        val scale = height / 47.3f
-        canvas.save()
-        canvas.translate(x - 22.5f * scale, top - 30.5f * scale)
-        canvas.scale(scale, scale)
-        val horizon = wavePath(from = 25f, to = 83f, middle = 58.5f, amplitude = 3.4f, crest = 54.8f, length = 33.8f)
-        // The sun is the part of its disc above the horizon wave.
-        canvas.save()
-        canvas.clipPath(Path(horizon).apply {
-            lineTo(83f, 20f)
-            lineTo(25f, 20f)
-            close()
-        })
-        canvas.drawCircle(54f, 46f, 15.5f, fill(SUN))
-        canvas.restore()
-        canvas.drawPath(horizon, stroke(INK, 5f))
-        canvas.drawPath(wavePath(from = 32f, to = 76f, middle = 72.5f, amplitude = 2.8f, crest = 49.1f, length = 29.4f), stroke(WAVE_SOFT, 5f))
-        canvas.restore()
-    }
-
-    /** A wave from [from] to [to] around the height [middle], with a crest at [crest] and one every [length]. */
-    private fun wavePath(from: Float, to: Float, middle: Float, amplitude: Float, crest: Float, length: Float): Path = Path().apply {
-        val steps = 120
-        for (i in 0..steps) {
-            val x = from + (to - from) * i / steps
-            val y = middle - amplitude * cos(2 * PI * (x - crest) / length).toFloat()
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
-    }
-
     private companion object {
-        /** The height of the band at the top of both parts, down to its wave line. */
+        /** The height of the band at the top of both parts, down to its rule. */
         const val BANNER_HEIGHT = 46f
+
+        /** How tall the longship stands in the band, level with the two lines of text beside it. */
+        const val MARK_HEIGHT = 27f
 
         /** Between a sentence and the word help under it. */
         const val HELP_GAP = 3f
