@@ -216,6 +216,13 @@ AI can make mistakes. Every card can be checked and edited, and answers to your 
 • Buttons and labels fit on small phones and with large text.
 ```
 
+**What's new in 5.3.1** (draft for the Google Play release notes and the GitHub Release; 156 of 500 characters):
+
+```text
+• Practice sheets now match the app: the longship, the app's typeface and calm fjord blue.
+• The monthly recap picture you share has the night-sky look.
+```
+
 **What's new in 5.3.0** (draft for the Google Play release notes and the GitHub Release; 438 of 500 characters):
 
 ```text
