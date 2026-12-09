@@ -16,7 +16,7 @@ actual fun playFeedbackSound(kind: FeedbackKind) {
     runCatching {
         when (kind) {
             FeedbackKind.Tap -> generator.startTone(ToneGenerator.TONE_PROP_BEEP, 40)
-            FeedbackKind.Success -> generator.startTone(ToneGenerator.TONE_PROP_ACK, 120)
+            FeedbackKind.Success, FeedbackKind.Hard, FeedbackKind.Easy -> generator.startTone(ToneGenerator.TONE_PROP_ACK, 120)
             FeedbackKind.Failure -> generator.startTone(ToneGenerator.TONE_PROP_NACK, 160)
         }
     }

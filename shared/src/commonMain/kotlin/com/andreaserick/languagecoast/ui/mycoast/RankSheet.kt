@@ -39,7 +39,6 @@ import com.andreaserick.languagecoast.ui.theme.SunlitText
 import com.andreaserick.languagecoast.ui.theme.SurfaceRaised
 import com.andreaserick.languagecoast.ui.theme.TextPrimary
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
-import com.andreaserick.languagecoast.ui.theme.tabular
 
 /**
  * Every rank, from Spark to Polyglot: the user's own at the top with its motto and the way to the next, then
@@ -83,7 +82,7 @@ fun RankSheet(streak: Int, bestStreak: Int, onDismiss: () -> Unit) {
                 Spacer(modifier = Modifier.height(18.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Next: ${next.title}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text("${plural(progress.daysToGo, "day")} to go", style = MaterialTheme.typography.bodyMedium.tabular, color = TextSecondary)
+                    Text("${plural(progress.daysToGo, "day")} to go", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 CombProgress(progress = progress.progress, height = 6.dp)
@@ -136,7 +135,7 @@ private fun RankTile(rank: Rank, streak: Int, bestStreak: Int, current: Boolean,
                 autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = titleStyle.fontSize),
                 overflow = TextOverflow.Ellipsis
             )
-            val noteStyle = MaterialTheme.typography.bodySmall.tabular
+            val noteStyle = MaterialTheme.typography.bodySmall
             Text(
                 text = when {
                     current -> "Your rank"

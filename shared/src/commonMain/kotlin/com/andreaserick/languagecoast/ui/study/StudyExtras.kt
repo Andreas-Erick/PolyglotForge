@@ -82,6 +82,7 @@ import com.andreaserick.languagecoast.ui.components.CoastSecondaryButton
 import com.andreaserick.languagecoast.ui.components.CoastTextField
 import com.andreaserick.languagecoast.ui.components.ContentCard
 import com.andreaserick.languagecoast.ui.components.FeedbackKind
+import com.andreaserick.languagecoast.ui.components.feedbackKind
 import com.andreaserick.languagecoast.ui.components.LocalFeedback
 import com.andreaserick.languagecoast.ui.components.ReportAnswerLink
 import com.andreaserick.languagecoast.ui.components.ScreenMargin
@@ -201,7 +202,7 @@ fun ClozeStudyView(
         if (isGraded) return
         isGraded = true
         // Like Type mode: a grade button buzzes and sounds; Continue was already answered by the check.
-        if (playFeedback) feedback.play(if (grade == Grade.Again) FeedbackKind.Failure else FeedbackKind.Success)
+        if (playFeedback) feedback.play(grade.feedbackKind)
         onGrade(grade)
     }
 

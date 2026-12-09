@@ -41,7 +41,6 @@ import com.andreaserick.languagecoast.ui.components.TileEmoji
 import com.andreaserick.languagecoast.ui.components.plural
 import com.andreaserick.languagecoast.ui.theme.SurfaceRaised
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
-import com.andreaserick.languagecoast.ui.theme.tabular
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The month so far in numbers, with a button that shares it as a picture. */
@@ -140,7 +139,7 @@ internal fun recapHeadline(state: RecapUiState): String = when {
 @Composable
 private fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
     ContentCard(modifier = modifier, padding = PaddingValues(vertical = 14.dp, horizontal = 8.dp)) {
-        val valueStyle = MaterialTheme.typography.headlineSmall.tabular
+        val valueStyle = MaterialTheme.typography.headlineSmall
         Text(
             value,
             style = valueStyle,

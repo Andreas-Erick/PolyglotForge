@@ -10,6 +10,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.andreaserick.languagecoast.ui.components.LocalReducedMotion
+import com.andreaserick.languagecoast.ui.theme.tabular
+import kotlinx.coroutines.delay
+import kotlin.time.TimeSource
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -147,18 +161,50 @@ suspend fun AskAi.runsOnPhone(): Boolean = (connect() as? AiConnection.Ready)?.c
 /** What the snackbar says once [added] is saved from [studio]: the island it really went on, be it "Reading (Studio)". */
 fun savedMessage(studio: StudioIsland, added: AddedCard) = "Saved to ${studio.emoji} ${added.islandName ?: studio.islandName}"
 
-/** A quiet line that the AI provider is working, with a spinner. Read out by screen readers. */
+/**
+ * A quiet line that the AI provider is working, with a spinner. Read out by screen readers. Nothing shows for the
+ * first moment, so a quick answer doesn't flash it; after two seconds the seconds waited count up beside it, so a
+ * slow cloud call reads as busy, not stuck. With reduced motion an hourglass stands still in the spinner's place.
+ */
 @Composable
 fun StudioWorking(text: String, modifier: Modifier = Modifier) {
+    val start = remember { TimeSource.Monotonic.markNow() }
+    var shown by remember { mutableStateOf(false) }
+    var seconds by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        delay(WORKING_GRACE_MILLIS)
+        shown = true
+        while (true) {
+            delay(1_000)
+            seconds = start.elapsedNow().inWholeSeconds.toInt()
+        }
+    }
+    val reducedMotion = LocalReducedMotion.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        modifier = modifier
+            .heightIn(min = 24.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .alpha(if (shown) 1f else 0f)
     ) {
-        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+        if (reducedMotion) Icon(Icons.Default.HourglassTop, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
+        else CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+        if (seconds >= 2) {
+            // Kept out of the live region's text, so a screen reader isn't told every second.
+            Text(
+                " · $seconds s",
+                style = MaterialTheme.typography.bodyMedium.tabular,
+                color = TextSecondary,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
+        }
     }
 }
+
+/** How long a quick answer may take before [StudioWorking] shows. */
+private const val WORKING_GRACE_MILLIS = 150L
 
 /** What went wrong, in the coral of errors, with an optional action under it. */
 @Composable

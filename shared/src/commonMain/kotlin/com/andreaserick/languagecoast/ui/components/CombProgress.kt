@@ -8,6 +8,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -29,6 +34,8 @@ import com.andreaserick.languagecoast.ui.theme.WaveLineColor
  * @param progress From 0 to 1; a bar counts as filled once progress reaches its middle.
  * @param bars How many bars (legacy design only); fewer for a short span (a session of 8 cards), more for a long one (a level).
  * @param height The bars' height: about 16dp where the progress is the point of a card, 4dp as a quiet line.
+ * @param fill The filled part's colour in the Nordic design: the accent by default, [SurfBlue] for the streak and
+ *     other progress that isn't today's work.
  */
 @Composable
 fun CombProgress(
@@ -36,9 +43,17 @@ fun CombProgress(
     modifier: Modifier = Modifier,
     bars: Int = 30,
     height: Dp = 16.dp,
-    empty: Color = TextPrimary.copy(alpha = 0.12f)
+    empty: Color = TextPrimary.copy(alpha = 0.12f),
+    fill: Color = Sunlit
 ) {
-    val clamped = progress.coerceIn(0f, 1f)
+    // A change of progress (coming back from a session, say) slides to its new length rather than jumping there.
+    val reducedMotion = LocalReducedMotion.current
+    val shown by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = if (reducedMotion) snap() else tween(PROGRESS_MILLIS, easing = FastOutSlowInEasing),
+        label = "progress"
+    )
+    val clamped = shown
     if (!LocalLegacyDesign.current) {
         // The Nordic design: one thin, continuous bar instead of a comb of dots.
         Canvas(
@@ -54,7 +69,7 @@ fun CombProgress(
             if (clamped > 0f) {
                 // Even a sliver of progress shows as a dot, not as nothing.
                 val width = maxOf(size.width * clamped, thickness)
-                drawRoundRect(color = Sunlit, topLeft = Offset(0f, top), size = Size(width, thickness), cornerRadius = radius)
+                drawRoundRect(color = fill, topLeft = Offset(0f, top), size = Size(width, thickness), cornerRadius = radius)
             }
         }
         return
@@ -81,3 +96,6 @@ fun CombProgress(
         }
     }
 }
+
+/** How long a progress bar takes to slide to a new length. */
+private const val PROGRESS_MILLIS = 450

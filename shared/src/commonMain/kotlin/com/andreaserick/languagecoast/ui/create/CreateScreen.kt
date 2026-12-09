@@ -411,7 +411,8 @@ private fun CreateContent(
                 sessionReady -> "${plural(plan!!.reviewCount + plan.newCount, "card")} today."
                 else -> "Today"
             },
-            continuation = if (sessionReady) "About ${plural(plan!!.minutes, "minute")}." else null,
+            // A non-breaking space keeps the number with its unit when the headline wraps ("About 5 / minutes.").
+            continuation = if (sessionReady) "About ${plural(plan!!.minutes, "minute").replace(' ', '\u00A0')}." else null,
             overline = if (welcoming) null else todayOverline(uiState.streakCount),
             leading = {
                 // The mark spans its canvas from side to side, so its left edge lines up with the text below.
@@ -447,7 +448,7 @@ private fun CreateContent(
                     .padding(horizontal = ScreenMargin, vertical = 12.dp)
             ) {
                 // On a tablet on its side, what is made today sits to the right of today's session.
-                TwoColumns(spacing = 16.dp, first = {
+                TwoColumns(spacing = 16.dp, firstWeight = 1.35f, first = {
                     DailyCard(
                         coast = selectedCoast,
                         coasts = uiState.coasts,
@@ -633,9 +634,10 @@ private fun DailyCard(
             // The line under the coast is the level's progress: where today's session is taking the user.
             Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Pill(level.level.shortLabel)
+                    // A status, not something to tap, so it stays neutral as on Languages; the accent is the Start button's.
+                    Pill(level.level.shortLabel, container = SurfaceSelected, content = TextPrimary)
                     Spacer(modifier = Modifier.weight(1f))
-                    Text("${(level.progress * 100).roundToInt()}%", style = MaterialTheme.typography.headlineSmall.tabular, color = TextPrimary)
+                    Text("${(level.progress * 100).roundToInt()}%", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 CombProgress(progress = level.progress, bars = 30, height = 16.dp)
@@ -919,7 +921,7 @@ private fun GoalLine(goal: String?, onClick: () -> Unit) {
             .semantics(mergeDescendants = true) { contentDescription = goal?.let { "Goal: $it" } ?: "Set a goal" }
             .padding(vertical = 8.dp)
     ) {
-        Icon(Icons.Default.Flag, contentDescription = null, tint = SunlitText, modifier = Modifier.size(16.dp))
+        Icon(Icons.Default.Flag, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = goal ?: "Why are you learning it? Tap to say",
@@ -1522,7 +1524,7 @@ private fun GettingStartedCard(
     ContentCard(padding = PaddingValues(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
             Text("Getting started", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
-            Text("${steps.doneCount} of 3", style = MaterialTheme.typography.labelMedium.tabular, color = TextSecondary)
+            Text("${steps.doneCount} of 3", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
         }
         Spacer(modifier = Modifier.height(4.dp))
         ChecklistStep(done = steps.translationReady, text = if (steps.translationReady) "Translation works" else "Set up translation", onClick = onSetUpTranslation)
