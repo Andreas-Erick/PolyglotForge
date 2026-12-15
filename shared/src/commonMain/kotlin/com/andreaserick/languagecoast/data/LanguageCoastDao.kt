@@ -252,6 +252,34 @@ interface LanguageCoastDao {
     )
     suspend fun countDue(now: Long): DueCounts
 
+    /**
+     * [CardStats] over every card: graded since [reviewedSince], and due at or after [settledAt]. The leaky test
+     * is [isLeaky]'s, with its [LEAKY_LAPSES] and [LEAKY_DIFFICULTY].
+     */
+    @Query(
+        """
+        SELECT COUNT(*) AS total,
+            COALESCE(SUM(lapses >= $LEAKY_LAPSES OR COALESCE(difficulty, 0) >= $LEAKY_DIFFICULTY), 0) AS leaky,
+            COALESCE(SUM(lastReviewed IS NOT NULL AND lastReviewed >= :reviewedSince), 0) AS reviewedSince,
+            COALESCE(SUM(due IS NOT NULL AND due >= :settledAt), 0) AS settled
+        FROM flashcards
+        """
+    )
+    fun observeCardStats(reviewedSince: Long, settledAt: Long): Flow<CardStats>
+
+    /** How many cards of each coast were graded since [since], most first. */
+    @Query(
+        """
+        SELECT coasts.language AS language, COUNT(*) AS reviewed
+        FROM flashcards
+            INNER JOIN language_islands ON flashcards.islandId = language_islands.islandId
+            INNER JOIN coasts ON language_islands.coastId = coasts.coastId
+        WHERE flashcards.lastReviewed IS NOT NULL AND flashcards.lastReviewed >= :since
+        GROUP BY coasts.language ORDER BY reviewed DESC
+        """
+    )
+    fun observeReviewedByLanguage(since: Long): Flow<List<LanguageReviewCount>>
+
     /** Deletes [flashcard]. */
     @Delete
     suspend fun deleteFlashcard(flashcard: Flashcard)

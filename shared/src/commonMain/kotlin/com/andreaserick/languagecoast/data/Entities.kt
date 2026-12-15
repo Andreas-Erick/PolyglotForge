@@ -119,7 +119,8 @@ data class CoastSummary(
             onDelete = ForeignKey.CASCADE // If a coast is deleted, its islands (and their cards) are also removed.
         )
     ],
-    indices = [Index("coastId")]
+    // By coast, then name: what card lists sort by and what adding a card looks up.
+    indices = [Index(value = ["coastId", "name"])]
 )
 data class LanguageIsland(
     @PrimaryKey(autoGenerate = true) val islandId: Int = 0,
@@ -184,6 +185,24 @@ data class IslandSummary(
 }
 
 /**
+ * Counts over every card, worked out by the database so a screen that only shows numbers doesn't read every card.
+ *
+ * @property total Every card on every coast.
+ * @property leaky Cards the user keeps forgetting (see [isLeaky]).
+ * @property reviewedSince Cards graded at or after the time the query was given.
+ * @property settled Cards due no earlier than the time the query was given for that.
+ */
+data class CardStats(
+    val total: Int = 0,
+    val leaky: Int = 0,
+    val reviewedSince: Int = 0,
+    val settled: Int = 0
+)
+
+/** How many cards of [language]'s coast were graded since a given time. */
+data class LanguageReviewCount(val language: String, val reviewed: Int)
+
+/**
  * Represents an individual study card containing a native phrase and its target translation.
  *
  * @property cardId Unique identifier for the flashcard (auto-generated).
@@ -209,7 +228,9 @@ data class IslandSummary(
             onDelete = ForeignKey.CASCADE // If an island is deleted, all its associated cards are also removed.
         )
     ],
-    indices = [Index("islandId")]
+    // By island, then due time, so the due counts per island and coast read the index rather than every card;
+    // and by due time alone for the counts across all coasts.
+    indices = [Index(value = ["islandId", "due"]), Index("due")]
 )
 data class Flashcard(
     @PrimaryKey(autoGenerate = true) val cardId: Int = 0,
@@ -225,3 +246,13 @@ data class Flashcard(
     val note: String? = null,
     @ColumnInfo(defaultValue = "0") val lapses: Int = 0
 )
+
+/**
+ * The most a card side typed in the app holds: a long sentence or a short paragraph, which is what a card is
+ * for. Longer text belongs in the Reading studio, and a pasted page would be slow to lay out word by word on
+ * the card. Cards brought in from a file aren't cut; the study card copes with them (see `ClickableWordSentence`).
+ */
+const val CARD_TEXT_LIMIT = 1_000
+
+/** The most a topic (island) name typed in the app holds: enough for a long name, short enough for a chip or a title. */
+const val ISLAND_NAME_LIMIT = 60

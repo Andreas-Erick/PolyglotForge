@@ -132,7 +132,7 @@ data class BackupJournalEntry(
 /** Why a file can't be restored, in words for the user. */
 class BackupException(message: String) : Exception(message)
 
-private val backupJson = Json {
+internal val backupJson = Json {
     // Newer backups of the same version may add fields this app doesn't know yet.
     ignoreUnknownKeys = true
     encodeDefaults = true
@@ -157,7 +157,7 @@ internal fun BackupSettings.isReadable(): Boolean =
         (reminderMinuteOfDay == null || reminderMinuteOfDay in MINUTES_OF_DAY)
 
 /** Maximum allowed JSON nesting depth before parsing, preventing StackOverflowError on crafted payloads. */
-private const val MAX_JSON_NESTING_DEPTH = 64
+internal const val MAX_JSON_NESTING_DEPTH = 64
 
 /** Valid epoch millisecond range for backup timestamps (1970-01-01 to 2200-01-01 UTC). */
 private const val MIN_VALID_EPOCH_MILLIS = 0L
@@ -210,6 +210,14 @@ fun decodeBackup(text: String): Backup {
     } catch (e: IllegalArgumentException) {
         throw BackupException("That file isn't a Polyglot Forge backup.")
     }
+    return checkedBackup(backup)
+}
+
+/**
+ * [backup], once read from a file however it was read, if it can be restored; otherwise throws
+ * [BackupException] for the reasons [decodeBackup] gives.
+ */
+internal fun checkedBackup(backup: Backup): Backup {
     if (backup.format != BACKUP_FORMAT) throw BackupException("That file isn't a Polyglot Forge backup.")
     if (backup.version < 1) throw BackupException("That file isn't a Polyglot Forge backup.")
     if (backup.version > BACKUP_VERSION) throw BackupException("This backup is from a newer version of Polyglot Forge. Update the app first.")

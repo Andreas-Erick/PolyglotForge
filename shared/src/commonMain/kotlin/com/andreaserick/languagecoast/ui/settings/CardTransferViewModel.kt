@@ -189,7 +189,7 @@ class CardTransferViewModel(
         val preview = state.value.importPreview ?: return
         state.update { it.copy(isImporting = true) }
         viewModelScope.launch {
-            val existingCards = flashcards.getAllContent().firstOrNull { it.coast.coastId == preview.coastId }?.cards.orEmpty()
+            val existingCards = flashcards.getCardsForCoast(preview.coastId)
             fun deduplicate(): Triple<List<ImportedCard>, Int, List<Pair<Int, CardEdit>>> {
                 val existing = existingCards.associateByTo(HashMap()) { duplicateKey(it.nativeText, it.targetText) }
                 val seen = existing.keys.toHashSet()

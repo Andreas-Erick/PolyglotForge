@@ -1526,6 +1526,14 @@ fun ClickableWordSentence(
     language: String = ""
 ) {
     val tokens = remember(sentence) { sentence.split(' ', '\n', '\t').filter { it.isNotEmpty() }.map(::splitPunctuation) }
+    if (tokens.size > TAPPABLE_WORDS_AT_MOST) {
+        // A card brought in from a file can hold a whole page. Laid out word by word that is thousands of pieces
+        // on every flip, so such a card is shown as one text, whose words can't be tapped.
+        CompositionLocalProvider(LocalLayoutDirection provides sentenceDirection(sentence)) {
+            WordText(sentence, language, style, modifier = Modifier.fillMaxWidth())
+        }
+        return
+    }
     CompositionLocalProvider(LocalLayoutDirection provides sentenceDirection(sentence)) {
         // FlowRow automatically wraps words to the next line
         FlowRow(
@@ -1562,6 +1570,9 @@ fun ClickableWordSentence(
         }
     }
 }
+
+/** A card side with more words than this is shown as one text rather than word by word; see [ClickableWordSentence]. */
+private const val TAPPABLE_WORDS_AT_MOST = 150
 
 /** A word or punctuation of a card's sentence, at the size cards are shown in. */
 @Composable

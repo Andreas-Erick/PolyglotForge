@@ -19,7 +19,7 @@ import kotlin.time.Clock
 /** The app's Room database: coasts, their islands, the islands' flashcards, and the Writing Studio's journal. */
 @Database(
     entities = [Coast::class, LanguageIsland::class, Flashcard::class, SuggestedSentence::class, JournalEntry::class],
-    version = 11
+    version = 12
 )
 @TypeConverters(Converters::class)
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -158,6 +158,22 @@ abstract class AppDatabase : RoomDatabase() {
                 connection.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_entries_coastId` ON `journal_entries` (`coastId`)")
             }
         }
+
+        /**
+         * v12 widens the indexes on cards and islands to cover the due time and the island name, so due counts
+         * and card lists stay quick with hundreds of thousands of cards.
+         */
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("CREATE INDEX IF NOT EXISTS `index_flashcards_islandId_due` ON `flashcards` (`islandId`, `due`)")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS `index_flashcards_due` ON `flashcards` (`due`)")
+                connection.execSQL("DROP INDEX IF EXISTS `index_flashcards_islandId`")
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_language_islands_coastId_name` ON `language_islands` (`coastId`, `name`)"
+                )
+                connection.execSQL("DROP INDEX IF EXISTS `index_language_islands_coastId`")
+            }
+        }
     }
 }
 
@@ -184,7 +200,8 @@ fun buildAppDatabase(builder: RoomDatabase.Builder<AppDatabase>, settings: DataS
             AppDatabase.MIGRATION_7_8,
             AppDatabase.MIGRATION_8_9,
             AppDatabase.MIGRATION_9_10,
-            AppDatabase.MIGRATION_10_11
+            AppDatabase.MIGRATION_10_11,
+            AppDatabase.MIGRATION_11_12
         )
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

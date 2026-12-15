@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreaserick.languagecoast.data.AddedCard
+import com.andreaserick.languagecoast.data.CARD_TEXT_LIMIT
 import com.andreaserick.languagecoast.data.CardEdit
+import com.andreaserick.languagecoast.data.ISLAND_NAME_LIMIT
 import com.andreaserick.languagecoast.data.DeletedContent
 import com.andreaserick.languagecoast.data.Flashcard
 import com.andreaserick.languagecoast.data.Coast
@@ -546,7 +548,8 @@ class CreateViewModel(
     }
 
     /** Updates the sentence typed in the native language (or, in [InputMode.WriteInTarget], the coast's). */
-    fun onNativeSentenceChange(value: String) {
+    fun onNativeSentenceChange(typed: String) {
+        val value = typed.take(CARD_TEXT_LIMIT)
         uiState = uiState.copy(
             nativeSentence = value,
             duplicate = coastIndex.duplicateOf(value),
@@ -556,11 +559,12 @@ class CreateViewModel(
 
     /** Updates the translation typed in manual mode. */
     fun onTargetSentenceChange(value: String) {
-        uiState = uiState.copy(targetSentence = value)
+        uiState = uiState.copy(targetSentence = value.take(CARD_TEXT_LIMIT))
     }
 
     /** Updates the category (island) typed for the card. */
-    fun onCategoryChange(value: String) {
+    fun onCategoryChange(typed: String) {
+        val value = typed.take(ISLAND_NAME_LIMIT)
         uiState = uiState.copy(category = value, suggestedIsland = suggestion(uiState.nativeSentence, value))
     }
 

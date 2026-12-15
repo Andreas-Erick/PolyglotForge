@@ -73,9 +73,23 @@ class SearchViewModel(
     /** What was typed, once typing pauses. An emptied field counts at once, so the results clear without a wait. */
     private val settledQuery: Flow<String> = query.debounce { typed -> if (typed.isBlank()) 0L else SEARCH_PAUSE_MILLIS }
 
-    /** Every card with the words it is found by. */
+    /** The last [searchable] list by card ID, so a card whose texts didn't change keeps the words found for it. */
+    private var lastSearchable: Map<Int, SearchableCard> = emptyMap()
+
+    /**
+     * Every card with the words it is found by. Every card is read again whenever one changes (a grade, an
+     * edit), but only the cards whose texts changed have their words worked out again, which with hundreds of
+     * thousands of cards is the difference between a second of work per grade and next to none.
+     */
     private val searchable: Flow<List<SearchableCard>> = flashcards.observeAllCards().mapLatest { cards ->
-        withContext(background) { cards.map { SearchableCard(it, searchWords(it.card)) } }
+        withContext(background) {
+            val previous = lastSearchable
+            cards.map { placed ->
+                val old = previous[placed.card.cardId]
+                val words = if (old != null && old.placed.card.hasSameTexts(placed.card)) old.words else searchWords(placed.card)
+                SearchableCard(placed, words)
+            }.also { list -> lastSearchable = list.associateBy { it.placed.card.cardId } }
+        }
     }
 
     private val found: Flow<Found> = combine(settledQuery, searchable, ::Pair).mapLatest { (typed, cards) ->
@@ -135,6 +149,10 @@ private class SearchableCard(val placed: PlacedCard, val words: String) {
     /** Whether every one of [queryWords] is in the card's texts; a word may be part of one ("bahn" finds "Bahnhof"). */
     fun matches(queryWords: List<String>): Boolean = queryWords.all { it in words }
 }
+
+/** Whether this card and [other] have the texts [searchWords] reads, so the same words find both. */
+private fun Flashcard.hasSameTexts(other: Flashcard): Boolean =
+    nativeText == other.nativeText && targetText == other.targetText && alternatives == other.alternatives
 
 /** The words [card] is found by, as [SearchableCard.words] wants them. */
 private fun searchWords(card: Flashcard): String =

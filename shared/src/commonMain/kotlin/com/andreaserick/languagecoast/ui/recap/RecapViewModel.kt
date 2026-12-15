@@ -5,10 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.andreaserick.languagecoast.data.FlashcardRepository
 import com.andreaserick.languagecoast.data.Languages
 import com.andreaserick.languagecoast.data.SettingsRepository
-import com.andreaserick.languagecoast.data.isLeaky
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -53,32 +54,39 @@ class RecapViewModel(
     private val timeZone: TimeZone
 ) : ViewModel() {
 
-    val uiState: StateFlow<RecapUiState> = combine(
-        flashcards.observeAllCards(),
-        flashcards.observeAllIslands(),
-        settings.studyDays,
-        settings.streakCount
-    ) { cards, islands, studyDays, streak ->
+    /**
+     * The month as of the moment the screen starts watching; when it comes back (see [uiState], which lets go of
+     * this a few seconds after the screen is left) the month and the settled cut-off are worked out afresh. The
+     * database does the counting, so a coast of hundreds of thousands of cards isn't read again on every grade.
+     */
+    val uiState: StateFlow<RecapUiState> = flow {
         val today = clock.todayIn(timeZone)
         val monthStart = LocalDate(today.year, today.month, 1)
         val monthStartMillis = monthStart.atStartOfDayIn(timeZone).toEpochMilliseconds()
-        val now = clock.now().toEpochMilliseconds()
-        val reviewed = cards.filter { (it.card.lastReviewed ?: 0L) >= monthStartMillis }
-        RecapUiState(
-            monthName = today.month.name.lowercase().replaceFirstChar { it.uppercase() },
-            year = today.year,
-            dayOfMonth = today.day,
-            daysStudied = studyDays.count { it >= monthStart && it <= today },
-            cardsReviewed = reviewed.size,
-            cardsSettled = cards.count { (it.card.due ?: 0L) - now >= SETTLED_MILLIS },
-            totalCards = cards.size,
-            newIslands = islands.count { it.creationDate >= monthStartMillis },
-            leakyCount = cards.count { isLeaky(it.card) },
-            streakCount = streak,
-            coasts = reviewed.groupBy { it.language }
-                .map { (language, coastCards) -> CoastRecap(Languages.byName(language)?.flag ?: "🌍", language, coastCards.size) }
-                .sortedByDescending { it.cardsReviewed },
-            isLoading = false
+        val settledAt = clock.now().toEpochMilliseconds() + SETTLED_MILLIS
+        emitAll(
+            combine(
+                flashcards.observeCardStats(reviewedSince = monthStartMillis, settledAt = settledAt),
+                flashcards.observeReviewedByLanguage(since = monthStartMillis),
+                flashcards.observeAllIslands(),
+                settings.studyDays,
+                settings.streakCount
+            ) { stats, byLanguage, islands, studyDays, streak ->
+                RecapUiState(
+                    monthName = today.month.name.lowercase().replaceFirstChar { it.uppercase() },
+                    year = today.year,
+                    dayOfMonth = today.day,
+                    daysStudied = studyDays.count { it >= monthStart && it <= today },
+                    cardsReviewed = stats.reviewedSince,
+                    cardsSettled = stats.settled,
+                    totalCards = stats.total,
+                    newIslands = islands.count { it.creationDate >= monthStartMillis },
+                    leakyCount = stats.leaky,
+                    streakCount = streak,
+                    coasts = byLanguage.map { CoastRecap(Languages.byName(it.language)?.flag ?: "🌍", it.language, it.reviewed) },
+                    isLoading = false
+                )
+            }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecapUiState())
 

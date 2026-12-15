@@ -7,8 +7,6 @@ import com.andreaserick.languagecoast.data.BackupException
 import com.andreaserick.languagecoast.data.BackupManager
 import com.andreaserick.languagecoast.data.BackupSummary
 import com.andreaserick.languagecoast.data.FlashcardRepository
-import com.andreaserick.languagecoast.data.decodeBackup
-import com.andreaserick.languagecoast.data.encodeBackup
 import com.andreaserick.languagecoast.data.logError
 import com.andreaserick.languagecoast.data.summary
 import com.andreaserick.languagecoast.notifications.ReminderScheduler
@@ -36,9 +34,6 @@ data class BackupUiState(
     val restoreSummary: BackupSummary? get() = restorePreview?.summary()
 }
 
-/** A backup ready to be written to a file. */
-data class BackupFile(val text: String, val cardCount: Int)
-
 /**
  * Backs up everything in the app to one file and restores it, e.g. on a new phone. Restoring replaces
  * everything, so what was there before is kept until the user can no longer undo.
@@ -57,22 +52,29 @@ class BackupViewModel(
         combine(state, flashcards.observeCoasts()) { s, coasts -> s.copy(hasCoasts = coasts.isNotEmpty()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BackupUiState())
 
-    /** A backup of everything in the app, as the file's text. */
-    suspend fun buildBackup(): BackupFile {
+    /**
+     * Makes a backup of everything in the app and hands it to [write], which saves it to a file a piece at a time
+     * (a large collection would not fit in memory twice over as one string). Returns how many cards it holds once
+     * [write] has saved it, or null if [write] says it couldn't.
+     */
+    suspend fun saveBackup(write: suspend (Backup) -> Boolean): Int? {
         val backup = backups.createBackup()
-        val file = BackupFile(encodeBackup(backup), backup.cards.size)
+        if (!write(backup)) return null
         // Ticks off "Back up your cards once" on Today.
         backups.recordBackup()
-        return file
+        return backup.cards.size
     }
 
     /** A file name with today's date, like "polyglot-forge-backup-2026-10-11.json". */
     fun backupFileName(): String = "polyglot-forge-backup-${clock.todayIn(timeZone)}.json"
 
-    /** Reads the backup in [text] and asks to confirm restoring it, or explains why it can't be restored. */
-    fun onRestoreFileRead(text: String) {
+    /**
+     * Reads a backup with [read] (which throws [BackupException] for one that can't be restored) and asks to
+     * confirm restoring it, or explains why it can't be restored.
+     */
+    fun onRestoreFileRead(read: () -> Backup) {
         try {
-            val backup = decodeBackup(text)
+            val backup = read()
             state.update { it.copy(restorePreview = backup) }
         } catch (e: BackupException) {
             showMessage(e.message ?: "That file can't be restored.")

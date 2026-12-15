@@ -167,11 +167,38 @@ interface FlashcardRepository {
     /** Every coast with its islands and cards, oldest coast first, for exporting. */
     suspend fun getAllContent(): List<CoastContent>
 
+    /** The cards of coast [coastId], read once; unlike [getAllContent], the other coasts' cards aren't read. */
+    suspend fun getCardsForCoast(coastId: Int): List<Flashcard> =
+        getAllContent().firstOrNull { it.coast.coastId == coastId }?.cards.orEmpty()
+
     /** The [limit] cards most recently added to coast [coastId], newest first. */
     fun observeRecentCards(coastId: Int, limit: Int): Flow<List<RecentCard>>
 
     /** Every card with its island and coast, by coast (oldest first), then island name. */
     fun observeAllCards(): Flow<List<PlacedCard>>
+
+    /**
+     * [CardStats] over every card: graded since [reviewedSince], and due at or after [settledAt]. For screens that
+     * only show counts; the database counts, so they don't read every card again whenever one is graded.
+     */
+    fun observeCardStats(reviewedSince: Long, settledAt: Long): Flow<CardStats> =
+        observeAllCards().map { cards ->
+            CardStats(
+                total = cards.size,
+                leaky = cards.count { isLeaky(it.card) },
+                reviewedSince = cards.count { (it.card.lastReviewed ?: return@count false) >= reviewedSince },
+                settled = cards.count { (it.card.due ?: return@count false) >= settledAt }
+            )
+        }
+
+    /** How many cards of each coast were graded since [since], most first. */
+    fun observeReviewedByLanguage(since: Long): Flow<List<LanguageReviewCount>> =
+        observeAllCards().map { cards ->
+            cards.filter { (it.card.lastReviewed ?: return@filter false) >= since }
+                .groupingBy { it.language }.eachCount()
+                .map { (language, n) -> LanguageReviewCount(language, n) }
+                .sortedByDescending { it.reviewed }
+        }
 
     /**
      * The cards of coast [coastId] with their island and coast, by island name. What a screen about one coast
@@ -326,9 +353,18 @@ class OfflineFlashcardRepository(
             CoastContent(coast, islands, dao.getCardsForIslandsOnce(islands.map { it.islandId }))
         }
 
+    override suspend fun getCardsForCoast(coastId: Int): List<Flashcard> =
+        dao.getCardsForIslandsOnce(dao.getIslandsForCoastOnce(coastId).map { it.islandId })
+
     override fun observeRecentCards(coastId: Int, limit: Int): Flow<List<RecentCard>> = dao.getRecentCards(coastId, limit)
 
     override fun observeAllCards(): Flow<List<PlacedCard>> = dao.getAllPlacedCards()
+
+    override fun observeCardStats(reviewedSince: Long, settledAt: Long): Flow<CardStats> =
+        dao.observeCardStats(reviewedSince, settledAt)
+
+    override fun observeReviewedByLanguage(since: Long): Flow<List<LanguageReviewCount>> =
+        dao.observeReviewedByLanguage(since)
 
     override fun getPlacedCardsForCoast(coastId: Int): Flow<List<PlacedCard>> = dao.getPlacedCardsForCoast(coastId)
 

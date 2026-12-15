@@ -25,6 +25,7 @@ import com.andreaserick.languagecoast.data.TranslationRequest
 import com.andreaserick.languagecoast.data.TranslationResult
 import com.andreaserick.languagecoast.data.Translator
 import com.andreaserick.languagecoast.data.WorksheetGenerator
+import com.andreaserick.languagecoast.data.decodeBackup
 import com.andreaserick.languagecoast.data.encodeBackup
 import com.andreaserick.languagecoast.testing.FakeFlashcardRepository
 import com.andreaserick.languagecoast.testing.FakeReminderScheduler
@@ -89,7 +90,7 @@ class ChaosViewModelTest {
             cards = emptyList(),
             settings = BackupSettings()
         )
-        vm.onRestoreFileRead(encodeBackup(backup))
+        vm.onRestoreFileRead { decodeBackup(encodeBackup(backup)) }
 
         var callbacks = 0
         repeat(10) { vm.confirmRestore { callbacks++ } }

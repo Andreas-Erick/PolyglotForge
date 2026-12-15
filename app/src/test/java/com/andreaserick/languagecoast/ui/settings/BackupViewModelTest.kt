@@ -5,13 +5,17 @@ import com.andreaserick.languagecoast.data.BackupManager
 import com.andreaserick.languagecoast.data.BackupSettings
 import com.andreaserick.languagecoast.data.Grade
 import com.andreaserick.languagecoast.data.SettingsRepository
+import com.andreaserick.languagecoast.data.readBackup
 import com.andreaserick.languagecoast.data.reviewOutcomes
+import com.andreaserick.languagecoast.data.writeBackup
 import com.andreaserick.languagecoast.testing.FakeFlashcardRepository
 import com.andreaserick.languagecoast.testing.FakeReminderScheduler
 import com.andreaserick.languagecoast.testing.FakeSettingsRepository
 import com.andreaserick.languagecoast.testing.MainDispatcherRule
 import com.andreaserick.languagecoast.testing.TEST_CLOCK
 import com.andreaserick.languagecoast.testing.TEST_TIME_ZONE
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -47,6 +51,29 @@ class BackupViewModelTest {
         return viewModel
     }
 
+    /** A backup as saved to a file, and how many cards [BackupViewModel.saveBackup] said it holds. */
+    private class SavedBackup(val bytes: ByteArray, val cardCount: Int?)
+
+    /** Saves a backup the way the Back up button does, a piece at a time, into memory instead of a file. */
+    private suspend fun BackupViewModel.saveToBytes(): SavedBackup {
+        val out = ByteArrayOutputStream()
+        val cardCount = saveBackup { backup -> writeBackup(backup, out); true }
+        return SavedBackup(out.toByteArray(), cardCount)
+    }
+
+    /** Reads [bytes] the way the Restore button reads a picked file. */
+    private fun BackupViewModel.restoreFrom(bytes: ByteArray) = onRestoreFileRead { readBackup(ByteArrayInputStream(bytes)) }
+
+    @Test
+    fun aBackupThatCouldntBeSavedIsntCounted() = runTest {
+        seedOldPhone()
+
+        val cardCount = createViewModel(oldCards, oldSettings).saveBackup { false }
+
+        assertNull(cardCount)
+        assertFalse(oldSettings.hasBackedUp.value)
+    }
+
     /** Two coasts, a reviewed card, a streak and some settings on the old phone. */
     private suspend fun seedOldPhone() {
         oldCards.seed(islandId = 1, cardCount = 2, coastId = 1)
@@ -66,12 +93,12 @@ class BackupViewModelTest {
     @Test
     fun backupAndRestoreMovesEverythingToANewPhone() = runTest {
         seedOldPhone()
-        val file = createViewModel(oldCards, oldSettings).buildBackup()
+        val file = createViewModel(oldCards, oldSettings).saveToBytes()
         assertEquals(3, file.cardCount)
         newSettings.apiKey.value = "new-phone-key"
         val viewModel = createViewModel(newCards, newSettings)
 
-        viewModel.onRestoreFileRead(file.text)
+        viewModel.restoreFrom(file.bytes)
         assertEquals(3, viewModel.uiState.value.restoreSummary?.cardCount)
         viewModel.confirmRestore {}
 
@@ -93,14 +120,14 @@ class BackupViewModelTest {
     @Test
     fun aRestoreCanBeUndone() = runTest {
         seedOldPhone()
-        val file = createViewModel(oldCards, oldSettings).buildBackup()
+        val file = createViewModel(oldCards, oldSettings).saveToBytes()
         newCards.seed(islandId = 10, cardCount = 1, coastId = 5)
         newSettings.streakCount.value = 2
         val before = newCards.cards.value
         val viewModel = createViewModel(newCards, newSettings)
         var previous: Backup? = null
 
-        viewModel.onRestoreFileRead(file.text)
+        viewModel.restoreFrom(file.bytes)
         viewModel.confirmRestore { previous = it }
         assertEquals(3, newCards.cards.value.size)
 
@@ -125,7 +152,7 @@ class BackupViewModelTest {
     @Test
     fun aRestoreThatFailsHalfwayLeavesEverythingAsItWas() = runTest {
         seedOldPhone()
-        val file = createViewModel(oldCards, oldSettings).buildBackup()
+        val file = createViewModel(oldCards, oldSettings).saveToBytes()
         newCards.seed(islandId = 10, cardCount = 1, coastId = 5)
         newSettings.streakCount.value = 2
         val before = newCards.cards.value
@@ -133,7 +160,7 @@ class BackupViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         var restored = false
 
-        viewModel.onRestoreFileRead(file.text)
+        viewModel.restoreFrom(file.bytes)
         viewModel.confirmRestore { restored = true }
 
         assertFalse(restored)
@@ -151,7 +178,7 @@ class BackupViewModelTest {
         newCards.seed(islandId = 1, cardCount = 1)
         val viewModel = createViewModel(newCards, newSettings)
 
-        viewModel.onRestoreFileRead("Front,Back\nHello,Hola")
+        viewModel.restoreFrom("Front,Back\nHello,Hola".encodeToByteArray())
 
         assertNull(viewModel.uiState.value.restorePreview)
         assertNotNull(viewModel.uiState.value.message)
@@ -161,11 +188,11 @@ class BackupViewModelTest {
     @Test
     fun cancellingTheRestoreChangesNothing() = runTest {
         seedOldPhone()
-        val file = createViewModel(oldCards, oldSettings).buildBackup()
+        val file = createViewModel(oldCards, oldSettings).saveToBytes()
         newCards.cards.update { emptyList() }
         val viewModel = createViewModel(newCards, newSettings)
 
-        viewModel.onRestoreFileRead(file.text)
+        viewModel.restoreFrom(file.bytes)
         viewModel.cancelRestore()
 
         assertNull(viewModel.uiState.value.restorePreview)

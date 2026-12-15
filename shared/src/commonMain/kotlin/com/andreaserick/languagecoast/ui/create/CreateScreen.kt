@@ -1065,6 +1065,9 @@ private fun GoalPreview(goal: String, coastLanguage: String, nativeLanguage: Str
 /** The language the starter sentences are written in. */
 private const val PHRASE_BANK_LANGUAGE = "English"
 
+/** At most this many topic chips under the Topic field; typing a name finds the others. */
+private const val TOPIC_CHIPS_AT_MOST = 30
+
 /** The fold of the new card form: a title that opens and closes it. */
 @Composable
 private fun ComposerHeader(open: Boolean, onToggle: () -> Unit) {
@@ -1216,17 +1219,34 @@ private fun NewCardForm(
             }
         }
 
-        if (uiState.coastIslands.isNotEmpty()) {
+        // The newest topics, or those whose name has what is typed in the Topic field: a coast with hundreds of
+        // topics would otherwise give a strip too long to find one in.
+        val typedTopic = uiState.category.trim()
+        val topicChips = remember(uiState.coastIslands, typedTopic) {
+            uiState.coastIslands
+                .filter { typedTopic.isEmpty() || it.name.contains(typedTopic, ignoreCase = true) }
+                .take(TOPIC_CHIPS_AT_MOST)
+        }
+        if (topicChips.isNotEmpty()) {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                items(uiState.coastIslands, key = { it.islandId }) { island ->
+                items(topicChips, key = { it.islandId }) { island ->
                     val isSelected = uiState.category.equals(island.name, ignoreCase = true)
                     FilterChip(
                         selected = isSelected,
                         onClick = { onCategoryChange(if (isSelected) "" else island.name) },
-                        label = { Text("${islandEmoji(island)} ${island.name}", style = MaterialTheme.typography.labelMedium) },
+                        label = {
+                            Text(
+                                "${islandEmoji(island)} ${island.name}",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        // A long topic name stays one chip among others rather than filling the screen.
+                        modifier = Modifier.widthIn(max = 220.dp),
                         colors = coastChipColors(),
                         border = coastChipBorder(enabled = true, selected = isSelected),
                         shape = MaterialTheme.shapes.small

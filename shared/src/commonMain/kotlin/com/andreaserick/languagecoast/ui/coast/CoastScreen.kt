@@ -245,7 +245,7 @@ fun CoastScreen(
     uiState.islands.firstOrNull { it.island.islandId == pendingDelete }?.let { summary ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete ${summary.island.name}?") },
+            title = { Text("Delete ${summary.island.name}?", maxLines = 3, overflow = TextOverflow.Ellipsis) },
             text = { Text("${plural(summary.cardCount, "card")} and their progress will be removed.") },
             confirmButton = {
                 TextButton(onClick = {
