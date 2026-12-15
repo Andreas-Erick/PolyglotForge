@@ -1,5 +1,7 @@
 package com.andreaserick.languagecoast.ui.settings
 
+import android.content.ContentResolver
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,7 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreaserick.languagecoast.data.Backup
 import com.andreaserick.languagecoast.data.BackupSummary
+import com.andreaserick.languagecoast.data.readBackup
+import com.andreaserick.languagecoast.data.writeBackup
 import com.andreaserick.languagecoast.ui.components.ButtonHeight
 import com.andreaserick.languagecoast.ui.components.CoastSecondaryButton
 import com.andreaserick.languagecoast.ui.components.LocalUndoMessenger
@@ -36,6 +41,7 @@ import com.andreaserick.languagecoast.ui.theme.CoralText
 import com.andreaserick.languagecoast.ui.theme.SunlitText
 import com.andreaserick.languagecoast.ui.theme.TextPrimary
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
+import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -43,10 +49,19 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Backups are refused above this size; one this large would hold far more than 50,000 cards with their progress. */
-private const val MAX_BACKUP_CHARS = 30_000_000
+/** Writes [backup] to [uri], replacing what was there. Returns whether it worked. */
+private fun writeBackupFile(resolver: ContentResolver, uri: Uri, backup: Backup): Boolean = try {
+    resolver.openOutputStream(uri, "wt")?.use { writeBackup(backup, it) } != null
+} catch (e: IOException) {
+    false
+} catch (e: SecurityException) {
+    false
+} catch (e: SerializationException) {
+    false
+}
 
 /** MIME types offered when picking a backup. Some file managers label JSON files as plain text or bytes. */
 private val BACKUP_MIME_TYPES = arrayOf("application/json", "text/*", "application/octet-stream")
@@ -76,10 +91,12 @@ actual fun BackupSection() {
         restoreStarted = false
         scope.launch {
             try {
-                // Writing out every card takes a moment on a large collection, so it happens away from the main thread.
-                val file = withContext(Dispatchers.Default) { viewModel.buildBackup() }
-                val written = withContext(Dispatchers.IO) { writeText(context.contentResolver, uri, file.text) }
-                toast(if (written) "Backed up ${plural(file.cardCount, "card")}" else "The backup couldn't be saved.")
+                // Writing out every card takes a moment on a large collection, so it happens away from the main thread,
+                // straight into the file rather than into one string first.
+                val cardCount = withContext(Dispatchers.IO) {
+                    viewModel.saveBackup { backup -> writeBackupFile(context.contentResolver, uri, backup) }
+                }
+                toast(if (cardCount != null) "Backed up ${plural(cardCount, "card")}" else "The backup couldn't be saved.")
             } finally {
                 isWorking = false
             }
@@ -93,9 +110,22 @@ actual fun BackupSection() {
         restoreStarted = true
         scope.launch {
             try {
-                val text = withContext(Dispatchers.IO) { readText(context.contentResolver, uri, MAX_BACKUP_CHARS) }
-                // Reading a large backup takes a moment too. The ViewModel only stores what was read, which any thread may do.
-                if (text == null) viewModel.onRestoreFileUnreadable() else withContext(Dispatchers.Default) { viewModel.onRestoreFileRead(text) }
+                // Reading a large backup takes a moment too, and is read a piece at a time. The ViewModel only stores
+                // what was read, which any thread may do.
+                val readable = withContext(Dispatchers.IO) {
+                    try {
+                        val input = context.contentResolver.openInputStream(uri) ?: return@withContext false
+                        input.use { stream -> viewModel.onRestoreFileRead { readBackup(stream) } }
+                        true
+                    } catch (e: IOException) {
+                        false
+                    } catch (e: SecurityException) {
+                        false
+                    } catch (e: OutOfMemoryError) {
+                        false
+                    }
+                }
+                if (!readable) viewModel.onRestoreFileUnreadable()
             } finally {
                 isWorking = false
             }

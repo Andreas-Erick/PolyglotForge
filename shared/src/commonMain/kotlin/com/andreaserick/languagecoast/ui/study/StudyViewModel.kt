@@ -44,6 +44,8 @@ import com.andreaserick.languagecoast.data.parseCardReading
 import com.andreaserick.languagecoast.data.reviewOutcomes
 import com.andreaserick.languagecoast.navigation.StudyScreenRoute
 import com.andreaserick.languagecoast.speech.Speaker
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -56,9 +58,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -291,9 +295,27 @@ class StudyViewModel(
     /** Asks the AI provider picked in Settings: to explain a word, check a card, answer a question. */
     private val ai = AskAi(translator, settings)
 
+    /**
+     * Where each fresh read of the scope's cards is looked through: off the screen's thread, since a coast can
+     * hold hundreds of thousands of cards and every grade reads them again. It is read each time there is work,
+     * so a test can set its own before the session starts.
+     */
+    var background: CoroutineDispatcher = Dispatchers.Default
+
+    /** One read of the scope's cards with what the session takes from all of them, worked out once per read. */
+    private class ScopeCards(val cards: List<PlacedCard>) {
+        val byId: Map<Int, PlacedCard> = cards.associateBy { it.card.cardId }
+        val languages: Set<String> = cards.mapTo(HashSet()) { it.language }
+        val newCount: Int = cards.count { it.card.due == null }
+    }
+
     private data class Session(
         /** Every card in the scope, whether in the session or not. */
         val allCards: List<PlacedCard> = emptyList(),
+        /** The languages of [allCards]. */
+        val languages: Set<String> = emptySet(),
+        /** How many of [allCards] were never studied. */
+        val newCount: Int = 0,
         val cards: List<PlacedCard> = emptyList(),
         val total: Int = 0,
         val index: Int = 0,
@@ -360,7 +382,7 @@ class StudyViewModel(
 
     /** The languages of the session's coasts that have a voice. */
     private val spokenLanguages: Flow<Set<String>> = session
-        .map { s -> (s.allCards.map { it.language } + listOfNotNull(dailyLanguage.takeIf { it.isNotEmpty() })).distinct() }
+        .map { s -> s.languages + listOfNotNull(dailyLanguage.takeIf { it.isNotEmpty() }) }
         .distinctUntilChanged()
         .flatMapLatest { languages ->
             if (languages.isEmpty()) flowOf(emptySet())
@@ -387,7 +409,7 @@ class StudyViewModel(
     ) { (s, sheets), nativeLanguage, surroundings, streak, reversed ->
         val (spoken, islands) = surroundings
         val now = clock.now()
-        val newWaiting = if (scope == StudyScope.Daily) s.allCards.count { it.card.due == null } else 0
+        val newWaiting = if (scope == StudyScope.Daily) s.newCount else 0
         StudyUiState(
             islandName = title,
             scope = scope,
@@ -453,7 +475,11 @@ class StudyViewModel(
                 pace = settings.pace.first()
                 isFirstSession = lastStudy == null && bonusNew == 0
             }
-            scopeCards().collect(::onCardsChanged)
+            // A newer read replaces one still being looked through, so quick grades don't queue up whole-coast work.
+            // A few hundred cards take no time to look through, so only more than that leave the screen's thread.
+            scopeCards()
+                .mapLatest { cards -> if (cards.size < OFF_MAIN_FROM) ScopeCards(cards) else withContext(background) { ScopeCards(cards) } }
+                .collect(::onCardsChanged)
         }
     }
 
@@ -471,7 +497,8 @@ class StudyViewModel(
      * Starts the session once the cards first load; later updates only refresh or drop cards already in it.
      * A daily session also starts on a coast without cards, since it may still have new sentences to offer.
      */
-    private fun onCardsChanged(cards: List<PlacedCard>) = updateSession { s ->
+    private fun onCardsChanged(scopeCards: ScopeCards) = updateSession { s ->
+        val cards = scopeCards.cards
         if (!s.isStarted && (cards.isNotEmpty() || scope == StudyScope.Daily)) {
             val daily = if (scope == StudyScope.Daily) DailyContext(dailySuggestions, lastStudy, pace, bonusNew) else null
             val start = startSession(scope, cards, clock.now().toEpochMilliseconds(), clock.todayIn(timeZone), daily)
@@ -483,6 +510,8 @@ class StudyViewModel(
                 introQueue = introQueue,
                 introTotal = introQueue.size,
                 allCards = cards,
+                languages = scopeCards.languages,
+                newCount = scopeCards.newCount,
                 cards = opening,
                 total = opening.size,
                 index = 0,
@@ -495,10 +524,13 @@ class StudyViewModel(
             )
         } else {
             // Keep the session order, but use the saved cards and drop those deleted from the database.
-            val byId = cards.associateBy { it.card.cardId }
+            val byId = scopeCards.byId
             val kept = s.cards.mapNotNull { byId[it.card.cardId] }
             val intro = s.introQueue.mapNotNull { byId[it.card.cardId] }
-            s.copy(allCards = cards, cards = kept, total = s.total - (s.cards.size - kept.size), introQueue = intro, isLoading = false)
+            s.copy(
+                allCards = cards, languages = scopeCards.languages, newCount = scopeCards.newCount,
+                cards = kept, total = s.total - (s.cards.size - kept.size), introQueue = intro, isLoading = false
+            )
         }
     }
 
@@ -948,6 +980,9 @@ class StudyViewModel(
     private companion object {
         /** A provider's remark on an alternative becomes part of the card's note only up to this length. */
         const val MAX_SAVED_NOTE = 160
+
+        /** From this many cards in the scope, each read of them is looked through off the screen's thread. */
+        const val OFF_MAIN_FROM = 200
     }
 
     /** Days from [now] until the earliest card that isn't due yet becomes due, or null if there is none. */

@@ -443,7 +443,24 @@ private fun IslandPicker(islands: List<IslandSummary>, picked: Set<Int>, onChang
                         Text("None", style = MaterialTheme.typography.labelMedium, color = if (picked.isNotEmpty()) SunlitText else TextSecondary)
                     }
                 }
-                islands.forEach { summary ->
+                // A coast with hundreds of topics gets a field to find them by, and lists only the first of those that
+                // match: every row is laid out at once inside the scrolling sheet, and a long list would also put the
+                // Create button out of reach. All and None still take in every topic.
+                var query by rememberSaveable { mutableStateOf("") }
+                if (islands.size > TOPICS_FINDABLE_ABOVE) {
+                    CoastTextField(
+                        value = query,
+                        onValueChange = { query = it.take(TOPIC_QUERY_LIMIT) },
+                        placeholder = { Text("Find a topic") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)
+                    )
+                }
+                val matching = remember(islands, query) {
+                    val typed = query.trim()
+                    if (typed.isEmpty()) islands else islands.filter { it.island.name.contains(typed, ignoreCase = true) }
+                }
+                matching.take(TOPICS_LISTED_AT_MOST).forEach { summary ->
                     val id = summary.island.islandId
                     val ticked = id in picked
                     Row(
@@ -470,10 +487,35 @@ private fun IslandPicker(islands: List<IslandSummary>, picked: Set<Int>, onChang
                         Text(plural(summary.cardCount, "card"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
                 }
+                when {
+                    matching.isEmpty() -> TopicListNote("No topic has that in its name")
+                    matching.size > TOPICS_LISTED_AT_MOST ->
+                        TopicListNote("${plural(matching.size - TOPICS_LISTED_AT_MOST, "more topic")}: type to find them")
+                }
             }
         }
     }
 }
+
+/** A line under the topic checklist about what it doesn't list. */
+@Composable
+private fun TopicListNote(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = TextSecondary,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+    )
+}
+
+/** Above this many topics the checklist gets a field to find them by. */
+private const val TOPICS_FINDABLE_ABOVE = 20
+
+/** At most this many topics are listed at once; the field finds the others. */
+private const val TOPICS_LISTED_AT_MOST = 60
+
+/** What can be typed to find a topic; longer than any topic's name. */
+private const val TOPIC_QUERY_LIMIT = 80
 
 /**
  * Which exercise forms a custom sheet may have, as a short checklist in the style of the island list: a

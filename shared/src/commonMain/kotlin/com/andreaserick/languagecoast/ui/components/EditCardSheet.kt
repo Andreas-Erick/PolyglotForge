@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.andreaserick.languagecoast.data.CARD_TEXT_LIMIT
 import com.andreaserick.languagecoast.data.CardEdit
 import com.andreaserick.languagecoast.data.Flashcard
 import com.andreaserick.languagecoast.data.LanguageIsland
@@ -87,7 +88,8 @@ fun EditCardSheet(
             Text("Edit card", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             CoastTextField(
                 value = nativeText,
-                onValueChange = { nativeText = it },
+                // A card brought in from a file may be longer than the app lets one be typed: editing it never cuts it.
+                onValueChange = { nativeText = it.take(maxOf(CARD_TEXT_LIMIT, card.nativeText.length)) },
                 label = { Text(nativeLanguage) },
                 supportingText = if (nativeBlurred && nativeText.isBlank()) {
                     { Text("Enter the $nativeLanguage side to save.", color = CoralText) }
@@ -98,7 +100,7 @@ fun EditCardSheet(
             )
             CoastTextField(
                 value = targetText,
-                onValueChange = { targetText = it },
+                onValueChange = { targetText = it.take(maxOf(CARD_TEXT_LIMIT, card.targetText.length)) },
                 label = { Text("$targetLanguage translation") },
                 supportingText = if (targetBlurred && targetText.isBlank()) {
                     { Text("Enter the $targetLanguage translation to save.", color = CoralText) }

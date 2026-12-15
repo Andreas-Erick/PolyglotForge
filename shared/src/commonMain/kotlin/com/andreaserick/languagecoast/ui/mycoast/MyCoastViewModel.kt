@@ -16,6 +16,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -76,18 +77,19 @@ class MyCoastViewModel(
 
     private val progress = combine(
         flashcards.observeAllIslands(),
-        flashcards.observeAllCards(),
+        // Only the leaky count is used; the database counts it rather than every card being read on each grade.
+        flashcards.observeCardStats(reviewedSince = 0L, settledAt = 0L).map { it.leaky }.distinctUntilChanged(),
         settings.weeklyGoal,
         settings.freezeUsedOn,
         levels
-    ) { islands, cards, goal, freezeUsedOn, levels ->
+    ) { islands, leakyCount, goal, freezeUsedOn, levels ->
         val today = clock.todayIn(timeZone)
         val weekStart = startOfWeek(today).atStartOfDayIn(timeZone).toEpochMilliseconds()
         Progress(
             weeklyGoal = goal,
             islandsThisWeek = islands.count { (it.lastStudied ?: 0L) >= weekStart },
             freezeUsedOn = freezeUsedOn?.takeIf { it >= startOfWeek(today) },
-            leakyCount = cards.count { isLeaky(it.card) },
+            leakyCount = leakyCount,
             levels = levels
         )
     }

@@ -216,6 +216,15 @@ AI can make mistakes. Every card can be checked and edited, and answers to your 
 • Buttons and labels fit on small phones and with large text.
 ```
 
+**What's new in 5.4.0** (draft for the Google Play release notes and the GitHub Release; 371 of 500 characters):
+
+```text
+• Large collections stay quick: tens of thousands of cards no longer slow down studying, the Languages screen, the recap or search.
+• Backups of very large collections save and restore reliably.
+• With many topics, the topic picker in Edit card has a search, and practice sheets can find a topic by name.
+• Long topic names and long cards fit without crowding the screen.
+```
+
 **What's new in 5.3.1** (draft for the Google Play release notes and the GitHub Release; 156 of 500 characters):
 
 ```text

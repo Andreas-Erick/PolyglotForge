@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.andreaserick.languagecoast.data.Flashcard
 import com.andreaserick.languagecoast.data.isDue
+import com.andreaserick.languagecoast.data.shortened
 import com.andreaserick.languagecoast.ui.theme.SunlitText
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
 
@@ -97,7 +98,7 @@ fun CardListRow(
                     )
                 }
             }
-            CardOptionsMenu(onEdit = onEdit, onDelete = onDelete, description = "Options for ${card.nativeText}")
+            CardOptionsMenu(onEdit = onEdit, onDelete = onDelete, description = "Options for ${shortened(card.nativeText, 60)}")
         }
     }
 }
