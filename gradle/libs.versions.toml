@@ -17,7 +17,7 @@ navigationCompose = "2.9.8"
 datastore = "1.2.1"
 ktor = "3.6.1"
 # Compose Multiplatform 1.9 fails with AGP 9; 1.12 works
-composeMultiplatform = "1.12.1"
+composeMultiplatform = "1.12.2"
 # Multiplatform Material 3 and icons have their own (newest stable) versions
 material3Multiplatform = "1.9.0"
 materialIconsMultiplatform = "1.7.3"
