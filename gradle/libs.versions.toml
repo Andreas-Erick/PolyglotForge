@@ -21,7 +21,7 @@ composeMultiplatform = "1.12.1"
 # Multiplatform Material 3 and icons have their own (newest stable) versions
 material3Multiplatform = "1.9.0"
 materialIconsMultiplatform = "1.7.3"
-jetbrainsNavigation = "2.9.2"
+jetbrainsNavigation = "2.10.0"
 jetbrainsLifecycle = "2.11.0"
 work = "2.11.2"
 koin = "4.1.1"
