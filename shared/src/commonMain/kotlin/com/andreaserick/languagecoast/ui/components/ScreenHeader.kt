@@ -1,11 +1,6 @@
 package com.andreaserick.languagecoast.ui.components
 
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -42,104 +37,49 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Spacer
 import com.andreaserick.languagecoast.ui.theme.OceanGround
 import com.andreaserick.languagecoast.ui.theme.OceanSurface
 import com.andreaserick.languagecoast.ui.theme.palette
 import com.andreaserick.languagecoast.ui.theme.TextPrimary
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
 
-/**
- * The title area of every screen, laid out the One UI way: a row for the back arrow (or [leading]) and
- * [actions] at the top, then the title low in a roomy area, so what the user taps sits further down the screen.
- * Top-level screens get the tall area and the large title; screens you can go back from a shorter one.
- *
- * @param overline Optional small line above the title (e.g. today's date).
- * @param continuation Optional second half of the title, shown dimmed after it ("11 cards today." then
- *     "About five minutes."): the fact first, then what it means, in one sentence-like line.
- * @param subtitle Optional smaller line under the title (e.g. a coast's native name).
- * @param onBack Shows a back arrow when not null.
- * @param leading Optional content at the start of the top row (e.g. the app logo); not shown together with [onBack].
- */
+/** Keeps the title and actions together, leaving the full width for longer subtitles. */
 @Composable
 fun ScreenHeader(
     title: String,
     modifier: Modifier = Modifier,
-    overline: String? = null,
-    continuation: String? = null,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
-    leading: (@Composable RowScope.() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val topLevel = onBack == null
-    val titleStyle = if (topLevel) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().padding(top = if (onBack == null) 16.dp else 4.dp, bottom = 12.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .padding(start = if (onBack == null) ScreenMargin - 4.dp else 4.dp, end = 4.dp, top = 4.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .padding(start = if (onBack == null) ScreenMargin else 4.dp, end = 8.dp)
         ) {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                 }
-            } else if (leading != null) {
-                leading()
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            actions()
-        }
-        Column(
-            verticalArrangement = Arrangement.Bottom,
-            modifier = Modifier
-                .fillMaxWidth()
-                // The roomy area above the title: tall on the tabs, about half that a level down.
-                .heightIn(min = if (topLevel) 128.dp else 64.dp)
-                .padding(start = ScreenMargin + 2.dp, end = ScreenMargin, bottom = if (topLevel) 20.dp else 14.dp)
-        ) {
-            if (overline != null) {
-                Text(
-                    text = overline,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                )
             }
             Text(
-                text = buildAnnotatedString {
-                    append(title)
-                    if (continuation != null) {
-                        append(" ")
-                        withStyle(SpanStyle(color = TextPrimary.copy(alpha = dimmedAlpha))) { append(continuation) }
-                    }
-                },
-                style = titleStyle,
+                title,
+                style = if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall,
                 color = TextPrimary,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                // Screen readers can jump from heading to heading; this is the one every screen has.
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier.weight(1f).semantics { heading() }
             )
-            if (subtitle != null) {
-                // Subtitles are often counts ("3 of 12 answered"), so their figures keep one width as they change.
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
+            actions()
+        }
+        if (subtitle != null) {
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary,
+                modifier = Modifier.padding(horizontal = ScreenMargin))
         }
     }
 }
-
-/**
- * How strongly the second half of a title shows: dimmed, but still above 4.5:1 on the ground and the ridge behind
- * it. A light palette needs more of the ink for that (0.58 over Snow's ridge would be 3.3:1).
- */
-val dimmedAlpha: Float get() = if (palette.isDark) 0.58f else 0.72f
 
 /**
  * The app background: the palette's ground with a soft glow of light in the top right corner (and, for a
@@ -150,7 +90,7 @@ val dimmedAlpha: Float get() = if (palette.isDark) 0.58f else 0.72f
 fun OceanBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val p = palette
     if (p.ridgeBack.isSpecified && p.ridgeFront.isSpecified) {
-        // The Nordic sky: ground below, sky, sun or aurora and ridges across the top. The aurora sways slowly,
+        // The Nordic sky: ground below, sky, sunlight or aurora across the top. The aurora sways slowly,
         // unless the phone asks for less motion.
         val swaying = p.aurora > 0f && !LocalReducedMotion.current
         // Read only while drawing, so the sway redraws the sky without recomposing the screen.
@@ -179,7 +119,6 @@ fun OceanBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
             Spacer(
                 modifier = Modifier.matchParentSize().drawBehind {
                     if (p.stars > 0f) clipRect(bottom = nordicSkyBottom()) { drawStars(p.stars, p.starColor) }
-                    drawNordicRidges(p)
                 }
             )
             content()

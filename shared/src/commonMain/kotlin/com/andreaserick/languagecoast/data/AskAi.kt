@@ -116,7 +116,7 @@ fun cutShort(provider: TranslationProvider): String =
     "${provider.label}'s answer was cut off before it was done. Try again, or ask for something shorter."
 
 /** What the user is told when on-device translation is asked something it can't do. */
-const val ON_DEVICE_CANNOT_ANSWER = "On-device translation only translates. Pick an AI provider in Settings for this."
+const val ON_DEVICE_CANNOT_ANSWER = "On-device translation doesn’t support this feature. Choose an AI provider in Settings › Translation."
 
 /** What the user is told when [provider] came back with neither an answer nor a reason. */
 fun noAnswer(provider: TranslationProvider): String = "${provider.label} gave no answer. Try again."

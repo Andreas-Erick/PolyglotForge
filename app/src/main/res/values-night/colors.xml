@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The splash of the theme that follows the phone, while the phone is dark: Polar night's ground. -->
-    <color name="system_ground">#FF070D12</color>
+    <color name="system_ground">#FF081A2B</color>
 </resources>

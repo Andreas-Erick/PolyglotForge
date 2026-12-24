@@ -55,7 +55,6 @@ import com.andreaserick.languagecoast.data.ModelFitLevel
 import com.andreaserick.languagecoast.data.ModelInstallStatus
 import com.andreaserick.languagecoast.data.ModelRecommendation
 import com.andreaserick.languagecoast.ui.components.ButtonHeight
-import com.andreaserick.languagecoast.ui.components.ButtonLabel
 import com.andreaserick.languagecoast.ui.components.CoastButton
 import com.andreaserick.languagecoast.ui.components.CoastSecondaryButton
 import com.andreaserick.languagecoast.ui.components.Pill
@@ -340,7 +339,6 @@ internal fun ModelRecommendationCard(
                             !recommendation.hasEnoughStorage -> "Not enough free storage"
                             else -> "Download"
                         },
-                        detail = model.sizeLabel.takeIf { !needsToken && recommendation.hasEnoughStorage },
                         enabled = recommendation.hasEnoughStorage && !needsToken,
                         primary = isBestMatch,
                         onClick = onInstall
@@ -466,7 +464,7 @@ internal fun ModelRecommendationCard(
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
-                    DownloadButton(label = "Try again", detail = model.sizeLabel, enabled = true, primary = false, onClick = onInstall)
+                    DownloadButton(label = "Retry download", enabled = true, primary = false, onClick = onInstall)
                 }
             }
         }
@@ -478,7 +476,7 @@ internal fun ModelRecommendationCard(
  * Face access code") takes a second line on a narrow phone rather than being cut off.
  */
 @Composable
-internal fun DownloadButton(label: String, enabled: Boolean, primary: Boolean, onClick: () -> Unit, detail: String? = null) {
+internal fun DownloadButton(label: String, enabled: Boolean, primary: Boolean, onClick: () -> Unit) {
     CoastButton(
         onClick = onClick,
         enabled = enabled,
@@ -490,17 +488,7 @@ internal fun DownloadButton(label: String, enabled: Boolean, primary: Boolean, o
     ) {
         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        if (detail == null) {
-            Text(
-                label,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-        } else {
-            ButtonLabel(label, detail)
-        }
+        Text(label, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
     }
 }
 

@@ -22,7 +22,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Download
@@ -164,10 +163,13 @@ fun SettingsScreen(onAboutYou: () -> Unit, focus: String? = null, viewModel: Set
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        ScreenHeader(
-            title = "Settings",
-            subtitle = "Languages, AI provider and study preferences"
-        )
+        ScreenHeader(title = "Settings") {
+            TextButton(onClick = { showHowToUse = true }) {
+                Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("How to use", style = MaterialTheme.typography.labelMedium)
+            }
+        }
 
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -178,22 +180,7 @@ fun SettingsScreen(onAboutYou: () -> Unit, focus: String? = null, viewModel: Set
         ) {
             // On a tablet on its side the sections stand in two columns: the AI and reminders on the left, the rest on the right.
             TwoColumns(spacing = 12.dp, first = {
-                SettingsCard(title = "Help", icon = Icons.AutoMirrored.Filled.HelpOutline) {
-                    CoastSecondaryButton(
-                        onClick = { showHowToUse = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = ButtonHeight)
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.size(8.dp))
-                        Text("How to use")
-                    }
-                    Hint("A short guide to languages, creating cards, AI providers and studying.")
-                }
-
-                SettingsCard(title = "Languages", icon = Icons.Default.Translate) {
-                    FieldLabel("Native language")
+                SettingsCard(title = "Native language", icon = Icons.Default.Translate) {
                     LanguageField(
                         language = uiState.nativeLanguage,
                         languages = uiState.nativeLanguageOptions,
@@ -203,7 +190,7 @@ fun SettingsScreen(onAboutYou: () -> Unit, focus: String? = null, viewModel: Set
                             .takeIf { uiState.nativeLanguageOptions.size < Languages.ALL.size },
                         label = "Native language"
                     )
-                    Hint("The language you think in. The ones you're learning are under Languages.")
+                    Hint("Explanations and translations appear in this language.")
                 }
 
                 SettingsCard(
@@ -386,7 +373,7 @@ private fun PaceSection(viewModel: SettingsViewModel) {
     // No placeholder pace: showing Steady for a frame would make a Fast or Sprint pick jump.
     val pace by viewModel.pace.collectAsState()
     pace?.let { current -> PaceOptions(pace = current, waiting = 0, onPick = viewModel::setPace) }
-    Hint("How many new cards a day's session on Today introduces. Everything new comes back for review, so a faster pace means longer sessions for weeks. Miss a few days and the session shrinks by itself.")
+    Hint("Adding more cards each day means more reviews later. After a few days away, your first session back will be shorter.")
 }
 
 /**

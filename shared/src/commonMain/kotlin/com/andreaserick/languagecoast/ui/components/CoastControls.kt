@@ -1,5 +1,9 @@
 package com.andreaserick.languagecoast.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,7 +98,7 @@ val ScreenMargin = 20.dp
 val ButtonHeight = 54.dp
 
 /**
- * The colours of the main action: the accent as a solid fill (fjord blue in Snow, aurora green in Polar night)
+ * The colours of the main action: the accent as a solid fill (hull blue in Snow, ice blue in Polar night)
  * with its own label colour. Disabled, it fades to a plain card.
  */
 @Composable
@@ -121,9 +125,20 @@ fun CoastButton(
 ) {
     // A button given the tinted fill gets a fine accent edge, so it still reads as a button; solid ones need none.
     val tinted = colors.containerColor == AccentTint
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale = if (LocalReducedMotion.current) null else animateFloatAsState(
+        targetValue = if (pressed) 0.965f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 750f),
+        label = "button press"
+    )
     Button(
         onClick = onClick,
-        modifier = modifier,
+        interactionSource = interaction,
+        modifier = modifier.graphicsLayer {
+            scaleX = scale?.value ?: 1f
+            scaleY = scaleX
+        },
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
         colors = colors,
@@ -152,28 +167,6 @@ fun CoastSecondaryButton(
         contentPadding = contentPadding,
         content = content
     )
-}
-
-/**
- * A button label in two parts: what the tap does, then a quieter detail about it ("Start", "about 5 minutes";
- * "Download", "1.2 GB"). The action never shrinks; when space runs out the detail gives way first.
- * Use it inside a button's content instead of joining the two with " · ".
- */
-@Composable
-fun RowScope.ButtonLabel(action: String, detail: String?) {
-    // Only at very large text sizes is the action wider than the button; then it ends in an ellipsis, not mid-letter.
-    Text(action, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-    if (!detail.isNullOrEmpty()) {
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = detail,
-            style = LocalTextStyle.current.copy(fontWeight = FontWeight.SemiBold),
-            color = LocalContentColor.current.copy(alpha = 0.78f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-    }
 }
 
 /**
@@ -403,7 +396,7 @@ fun Pill(
 }
 
 /**
- * A rounded square holding an icon, an emoji or a language code at the start of a row or card, the way One UI
+ * A circle holding an icon, an emoji or a language code at the start of a row or card, the way One UI
  * marks its list rows: a neutral raised tile, so flags and emoji sit on it calmly, with icons inside drawn in the
  * accent. The accent itself is kept for what there is to do.
  */
@@ -413,7 +406,7 @@ fun IconTile(modifier: Modifier = Modifier, size: Dp = 44.dp, content: @Composab
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
-            .background(SurfaceRaised, RoundedCornerShape(size * 0.34f)),
+            .background(SurfaceRaised, CircleShape),
         content = { CompositionLocalProvider(LocalContentColor provides SunlitText) { content() } }
     )
 }
@@ -429,8 +422,7 @@ fun TileEmoji(emoji: String, tileSize: Dp = 44.dp) {
 }
 
 /**
- * A compact switch between two or three modes of the same view. Selection is a lighter tile and a brighter
- * label, without the accent: choosing a mode isn't the main action of a screen.
+ * A compact switch between two or three modes of the same view. A solid fill and contrasting label mark the active mode.
  *
  * A label that doesn't fit its tile wraps to a second line and then shrinks a little, before it is cut;
  * every tile is as tall as the tallest, so a wrapped label doesn't leave the selected tile short.
@@ -452,7 +444,7 @@ fun SegmentedSwitch(
     Row(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         modifier = modifier
-            .background(container, RoundedCornerShape(percent = 50))
+            .background(container, MaterialTheme.shapes.large)
             .padding(4.dp)
             .height(IntrinsicSize.Min)
             .selectableGroup()
@@ -465,10 +457,8 @@ fun SegmentedSwitch(
                     .weight(1f)
                     .fillMaxHeight()
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(if (selected) AccentTint else Color.Transparent)
-                    // The tinted pill of the main action, edge included, so the pick reads as the same thing.
-                    .then(if (selected) Modifier.border(1.dp, Sunlit.copy(alpha = 0.5f), RoundedCornerShape(percent = 50)) else Modifier)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(if (selected) Sunlit else Color.Transparent)
                     .selectable(selected = selected, role = Role.Tab, onClick = {
                         if (!selected && hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         onSelect(index)
@@ -479,7 +469,7 @@ fun SegmentedSwitch(
                 Text(
                     text = option,
                     style = labelStyle,
-                    color = if (selected) TextPrimary else TextSecondary,
+                    color = if (selected) OnSunlit else TextSecondary,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     textAlign = TextAlign.Center,
                     maxLines = 2,

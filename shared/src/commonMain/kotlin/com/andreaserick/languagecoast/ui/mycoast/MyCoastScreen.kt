@@ -24,7 +24,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Check
+import com.andreaserick.languagecoast.ui.theme.OnSunlit
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -154,9 +157,8 @@ fun MyCoastScreen(
         // Reviews only: cards never studied wait for the daily sessions, they aren't "due" to the user.
         val totalDue = uiState.coasts.sumOf { it.reviewCount }
         ScreenHeader(
-            title = "Languages.",
-            continuation = if (totalCards > 0) "${plural(totalCards, "card")}." else null,
-            overline = if (totalDue > 0) "$totalDue due today" else "Your languages and their topics",
+            title = "Languages",
+            subtitle = if (totalCards > 0) "${plural(totalCards, "card")} · $totalDue due today" else null,
             actions = {
                 // The recap has nothing to show before any card; search is always there and says so itself.
                 if (uiState.coasts.any { it.cardCount > 0 }) {
@@ -369,12 +371,12 @@ fun StreakCard(
         }
         if (earned != null && next != null && streakCount > 0) {
             Spacer(modifier = Modifier.height(12.dp))
-            // The streak's colour is the palette's second one, violet: the accent is kept for today's work.
+            // The secondary progress colour separates the streak from today’s work.
             CombProgress(progress = rank.progress, height = 6.dp, fill = SurfBlue)
         }
         if (today != null) {
             Spacer(modifier = Modifier.height(14.dp))
-            WeekBars(studyDays = studyDays, today = today, frozen = freezeUsedOn)
+            StudyWeek(studyDays = studyDays, today = today, frozen = freezeUsedOn)
         }
         if (weeklyGoal > 0) {
             Spacer(modifier = Modifier.height(14.dp))
@@ -422,9 +424,9 @@ private fun LeakyCard(count: Int, onClick: () -> Unit, modifier: Modifier = Modi
     }
 }
 
-/** A bar for each day from Monday to Sunday of the current week: lit if studied, half-lit if a freeze covered it, a step brighter for today. */
+/** One stamp for each day, with a ring around today. */
 @Composable
-private fun WeekBars(studyDays: Set<LocalDate>, today: LocalDate, frozen: LocalDate? = null) {
+private fun StudyWeek(studyDays: Set<LocalDate>, today: LocalDate, frozen: LocalDate? = null) {
     val monday = today.minus(today.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         (0 until 7).map { monday.plus(it, DateTimeUnit.DAY) }.forEach { day ->
@@ -446,19 +448,25 @@ private fun WeekBars(studyDays: Set<LocalDate>, today: LocalDate, frozen: LocalD
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(32.dp)
+                        .then(if (day == today) Modifier.border(2.dp, Sunlit, CircleShape) else Modifier)
+                        .padding(4.dp)
                         .background(
-                            color = when {
+                            when {
                                 studied -> Sunlit
-                                day == frozen -> SurfBlue
-                                day == today -> StreakToday
+                                day == frozen -> StreakToday
                                 else -> SurfaceRaised
                             },
-                            shape = RoundedCornerShape(3.dp)
+                            CircleShape
                         )
-                )
+                ) {
+                    if (studied) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = OnSunlit, modifier = Modifier.size(16.dp))
+                    } else if (day == frozen) {
+                        Text("❄", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
             }
         }
     }

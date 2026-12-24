@@ -137,18 +137,12 @@ private fun colorScheme(p: CoastPalette, legacy: Boolean = false): ColorScheme {
     )
 }
 
-// The Nordic corners: quieter than pills, soft enough not to look sharp. Cards 20dp, buttons and fields 14dp.
 private val CoastShapes = Shapes(
-    // Material's menus use this one.
-    extraSmall = RoundedCornerShape(12.dp),
-    // Chips, small tiles and fields.
-    small = RoundedCornerShape(12.dp),
-    // Buttons and text fields.
-    medium = RoundedCornerShape(14.dp),
-    // Cards and groups.
-    large = RoundedCornerShape(20.dp),
-    // The flashcard, sheets and dialogs.
-    extraLarge = RoundedCornerShape(24.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(22.dp)
 )
 
 /** The corners of the look from before Polyglot Studio, for [LanguageCoastTheme]'s legacy design. */

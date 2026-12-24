@@ -44,9 +44,9 @@ class CoastPalette(
     val glow: Color = Color.Unspecified,
     /** The colour of the background's stars, a pale lavender white; it only shows where [stars] is above 0. */
     val starColor: Color = Color(0xFFE9E7FF),
-    /** The far mountain ridge across the top of the background; unspecified (the legacy palettes) means none. */
+    /** The far wave of the harbor illustration. Legacy themes use the illustration’s fallback colours. */
     val ridgeBack: Color = Color.Unspecified,
-    /** The near ridge, in front of [ridgeBack], fading into [oceanGround] below it. */
+    /** The near wave, in front of [ridgeBack]. */
     val ridgeFront: Color = Color.Unspecified,
     /** How strongly the bands of aurora show in the background sky: 0 for none, 1 for the full polar night. */
     val aurora: Float = 0f
@@ -232,82 +232,65 @@ val ClassicPalette = CoastPalette(
     isDark = true
 )
 
-/**
- * Snow, the Polyglot Forge look by day: snow-grey ground under a pale winter sky, with a mountain ridge across
- * the top of the screen (see [CoastPalette.ridgeBack]) and a low sun behind it. Flat cards with a hairline edge,
- * deep fjord blue for the main action and progress, lingonberry for "Again", errors and streak days, and pine
- * for success. Every text colour is at least 4.5:1 on every surface (SkyClockTest checks it).
- */
+/** The sail provides the session action. The hull supplies the ink, controls and navigation. */
+val SailRed = Color(0xFFB32C46)
+val SailCream = Color(0xFFFFE6B5)
+
 val SnowPalette = CoastPalette(
-    oceanGround = Color(0xFFEEF2F1),
-    oceanSurface = Color(0xFFD3E1E8),
-    cardEdge = Color(0xFFD6DFDD),
-    navGround = Color(0xFFF4F7F6),
-    surfaceCard = Color(0xFFFAFBFA),
-    surfaceRaised = Color(0xFFE6ECEA),
-    surfaceSelected = Color(0xFFDCE6EA),
-    // Fjord blue.
-    sunlit = Color(0xFF1F4E6B),
-    sunlitText = Color(0xFF1F4E6B),
-    accentControl = Color(0xFF1F4E6B),
-    onSunlit = Color(0xFFF3F7F6),
-    onColored = Color(0xFFF3F7F6),
-    textPrimary = Color(0xFF17252A),
-    textSecondary = Color(0xFF4E6066),
-    // Lingonberry.
-    coralText = Color(0xFFA3263B),
-    // Pine.
-    seafoam = Color(0xFF2B6650),
-    onSeafoam = Color(0xFFF3F7F6),
-    // Heather: progress that isn't the main action.
-    surfBlue = Color(0xFF5C3F7A),
-    waveLine = Color(0xFFC9D6DA),
-    streakToday = Color(0xFFB4C4CB),
-    // Neutral ink: a chip at rest is a step darker than the ground, and only a picked one takes the accent.
-    chipContainer = Color(0x0F17252A),
+    oceanGround = Color(0xFFF1F6FA),
+    oceanSurface = Color(0xFFE4F0F7),
+    cardEdge = Color(0xFFD5E1EA),
+    navGround = Color(0xFFFFFFFF),
+    surfaceCard = Color(0xFFFFFFFF),
+    surfaceRaised = Color(0xFFE7EFF6),
+    surfaceSelected = Color(0xFFD5E6F2),
+    sunlit = Color(0xFF194967),
+    sunlitText = Color(0xFF144665),
+    accentControl = Color(0xFF145579),
+    onSunlit = Color(0xFFFFFFFF),
+    onColored = Color(0xFFFFFFFF),
+    textPrimary = Color(0xFF102F49),
+    textSecondary = Color(0xFF41586C),
+    coralText = Color(0xFF9E1E37),
+    seafoam = Color(0xFF13604E),
+    onSeafoam = Color(0xFFFFFFFF),
+    surfBlue = Color(0xFF185781),
+    waveLine = Color(0xFFBFD2E0),
+    streakToday = Color(0xFF97C7DF),
+    chipContainer = Color(0x10132F49),
     isDark = false,
-    // The low winter sun behind the ridge.
-    glow = Color(0x80F7E6C4),
-    ridgeBack = Color(0xFFBCCDD4),
-    ridgeFront = Color(0xFFD7E2E5)
+    glow = Color(0x32FFD68A),
+    ridgeBack = Color(0xFF9AC9D8),
+    ridgeFront = Color(0xFF5392AB)
 )
 
-/**
- * Polar night, the Polyglot Forge look after dark: a near-black blue ground under a night sky with stars and
- * slow bands of aurora (see [CoastPalette.aurora]) over dark ridges. Aurora green marks the main action and
- * success, violet the streak and secondary progress. Surfaces are solid, so text contrast is the same everywhere.
- */
 val PolarNightPalette = CoastPalette(
-    oceanGround = Color(0xFF070D12),
-    oceanSurface = Color(0xFF0E2333),
-    cardEdge = Color(0x1ABEE6E1),
-    navGround = Color(0xFF091015),
-    surfaceCard = Color(0xFF111A21),
-    surfaceRaised = Color(0xFF18232B),
-    surfaceSelected = Color(0xFF1E2C36),
-    // Aurora green.
-    sunlit = Color(0xFF7FE3BE),
-    sunlitText = Color(0xFF8BE9C6),
-    accentControl = Color(0xFF8BE9C6),
-    onSunlit = Color(0xFF04130D),
-    onColored = Color(0xFF070D12),
-    textPrimary = Color(0xFFE6EEF0),
-    textSecondary = Color(0xFF9AAEB4),
-    coralText = Color(0xFFF28C9B),
-    seafoam = Color(0xFF7FE3BE),
-    onSeafoam = Color(0xFF04130D),
-    // Aurora violet.
-    surfBlue = Color(0xFFC4B5FD),
-    waveLine = Color(0x1FFFFFFF),
-    streakToday = Color(0x33FFFFFF),
-    // Neutral ice: a chip or field at rest is a step lighter than the ground, and only a picked one takes the accent.
-    chipContainer = Color(0x14E6EEF0),
+    oceanGround = Color(0xFF081A2B),
+    oceanSurface = Color(0xFF10283E),
+    cardEdge = Color(0xFF2B465F),
+    navGround = Color(0xFF0D2338),
+    surfaceCard = Color(0xFF112C45),
+    surfaceRaised = Color(0xFF1A3751),
+    surfaceSelected = Color(0xFF24435F),
+    sunlit = Color(0xFFA1D9FF),
+    sunlitText = Color(0xFFA9DDFF),
+    accentControl = Color(0xFFA9DDFF),
+    onSunlit = Color(0xFF08233C),
+    onColored = Color(0xFF071A2C),
+    textPrimary = Color(0xFFF3F8FC),
+    textSecondary = Color(0xFFB4CBDF),
+    coralText = Color(0xFFFFA5AB),
+    seafoam = Color(0xFF81E3C0),
+    onSeafoam = Color(0xFF06241F),
+    surfBlue = Color(0xFF9BDBFF),
+    waveLine = Color(0xFF365775),
+    streakToday = Color(0xFF427F9F),
+    chipContainer = Color(0x19E0F5FF),
     isDark = true,
-    stars = 1f,
-    glow = Color(0x335FE0B0),
-    starColor = Color(0xFFE6EEF0),
-    ridgeBack = Color(0xFF122430),
-    ridgeFront = Color(0xFF0B1820),
+    stars = 0.24f,
+    glow = Color(0x2466CDFF),
+    ridgeBack = Color(0xFF275370),
+    ridgeFront = Color(0xFF173B5A),
     aurora = 1f
 )
 
@@ -321,7 +304,7 @@ val AccentTint: Color get() = palette.sunlit.copy(alpha = 0.24f)
 val Amber: Color = Color(0xFFFBBF24)
 
 /** The palette in use; [LanguageCoastTheme] sets it from the theme setting. */
-var palette: CoastPalette by mutableStateOf(SunsetPalette)
+var palette: CoastPalette by mutableStateOf(PolarNightPalette)
     internal set
 
 /** The background of every screen: the bottom of the gradient that starts at [OceanSurface]. */

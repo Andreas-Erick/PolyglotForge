@@ -216,6 +216,15 @@ AI can make mistakes. Every card can be checked and edited, and answers to your 
 • Buttons and labels fit on small phones and with large text.
 ```
 
+**What's new in 5.5.0** (Google Play and GitHub release notes)
+
+```text
+• The longship now sails into view on the welcome screen and Today, with a bright sky in Snow and moonlight in Polar night.
+• See your review count, new cards and estimated time before tapping Start session.
+• Track your week in Languages and choose a practice activity from the new Studio grid.
+• Clearer buttons separate actions from time estimates and download sizes. Find How to use at the top of Settings.
+```
+
 **What's new in 5.4.0** (draft for the Google Play release notes and the GitHub Release; 371 of 500 characters):
 
 ```text

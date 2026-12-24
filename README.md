@@ -21,18 +21,20 @@
 
 <p align="center">
   <img src="docs/screenshots/today.png"
-       alt="Today: the daily session, the language's goal and level"
+       alt="Today in Polar night with a session estimate and Start session button"
        width="45%" />
   <img src="docs/screenshots/study.png"
-       alt="Study: a flipped card with its grade buttons"
+       alt="A flipped card and its four review grades in Polar night"
        width="45%" />
 </p>
 
-Each language is set up around your goal and region, with
-its vocabulary grouped into **topics**. Every day you
-get a session you can finish: the reviews that are due,
-scheduled by FSRS-5, then a few new sentences at the pace
-you picked.
+Choose a language, a region and a goal. On **Today**, check
+the review count, new cards and estimated time, then tap
+**Start session**. FSRS-5 schedules the reviews. You decide
+how many new sentences to add each day.
+
+[Get the Android APK on GitHub](https://github.com/Andreas-Erick/PolyglotForge/releases/latest)
+or open **Settings › How to use** for a walkthrough.
 
 ## Goals and non-goals
 
@@ -144,8 +146,8 @@ cd PolyglotForge
 ./gradlew assembleDebug
 ```
 
-Translation on the phone works without a key. To use cloud
-AI, add a key under **Settings › Translation**. It is
+On Android, on-device translation works without a key.
+To use cloud AI, add a key under **Settings › Translation**. It is
 stored encrypted on the device.
 
 ### Tests
@@ -197,16 +199,12 @@ open iosApp.xcodeproj
 - **Ranks:** 13 ranks from Spark (1 day) to Polyglot
   (3 years), set by your best streak, so a rank is kept
   when a streak breaks.
-- **Studio:** use the language, not only drill it, at any
-  level from A1 to C2. *Conversation* role-plays a scene
-  (a café, a doctor, a salary negotiation, your own
-  topics) at your level and corrects each message;
-  *Writing* keeps a journal the AI corrects, with each
-  mistake one tap from a card; *Reading* writes a story
-  from words you know, or takes a pasted text, and
-  explains any word you tap; *Practice sheets* print PDFs
-  weighted toward cards you keep forgetting (Android).
-  Nothing is read aloud.
+- **Studio** offers practice at levels A1 to C2. Choose
+  *Conversation* to role-play a scene, *Writing* to get
+  corrections on a journal entry, or *Reading* to explore
+  a story and tap words for explanations. On Android,
+  *Practice sheets* creates printable exercises from cards
+  you find difficult.
 - **Your data:** JSON backup and restore (keys left out),
   Anki `.apkg`/`.colpkg` and CSV import, and Anki, CSV and
   Markdown export. Backups include the Studio journal.
@@ -216,42 +214,48 @@ open iosApp.xcodeproj
 <details>
 <summary><b>More screenshots</b></summary>
 
+The two screens above use **Polar night**. The gallery
+below shows both themes on Android. You can use either
+theme throughout the app.
+
+**Polar night**
+
 <p align="center">
-  <img src="docs/screenshots/language.png" alt="A language with its level, route and topics" width="45%" />
-  <img src="docs/screenshots/type.png" alt="Type mode with a translation checked" width="45%" />
-  <img src="docs/screenshots/languages.png" alt="Languages with the streak, weekly goal and leaky words" width="45%" />
-  <img src="docs/screenshots/route.png" alt="The route through level A1" width="45%" />
-  <img src="docs/screenshots/studio.png" alt="The Studio: conversation, writing, reading and practice sheets" width="45%" />
-  <img src="docs/screenshots/topic-cards.png" alt="The cards of a topic" width="45%" />
-  <img src="docs/screenshots/fill-gap.png" alt="Fill gap mode" width="45%" />
-  <img src="docs/screenshots/search.png" alt="Search across all cards" width="45%" />
-  <img src="docs/screenshots/recap.png" alt="This month's recap" width="45%" />
-  <img src="docs/screenshots/practice-sheet.png" alt="Practice sheet options" width="45%" />
-  <img src="docs/screenshots/settings.png" alt="Settings with the AI providers" width="45%" />
-  <img src="docs/screenshots/alternatives.png" alt="Alternative translations of a card" width="45%" />
-  <img src="docs/screenshots/notification.png" alt="The daily reminder" width="45%" />
-  <img src="docs/screenshots/widget.png" alt="The home-screen widget" width="45%" />
+  <img src="docs/screenshots/welcome.png" alt="First launch and native language selection" width="45%" />
+  <img src="docs/screenshots/pace.png" alt="Daily study limits and estimated time to cover the queue" width="45%" />
+</p>
+
+**Snow**
+
+<p align="center">
+  <img src="docs/screenshots/today-snow.png" alt="A shorter welcome-back session with the estimated duration" width="45%" />
+  <img src="docs/screenshots/languages.png" alt="Languages, weekly progress and due cards" width="45%" />
+  <img src="docs/screenshots/language.png" alt="German topics and progress through the levels" width="45%" />
+  <img src="docs/screenshots/route.png" alt="A1 route with topics to add or review" width="45%" />
+  <img src="docs/screenshots/studio.png" alt="Studio with level selection and practice activities" width="45%" />
+  <img src="docs/screenshots/settings.png" alt="Translation providers and the How to use shortcut" width="45%" />
 </p>
 
 </details>
 
 ## Look and accessibility
 
-- **Nordic** is the look: Snow by day and Polar night
-  after dark, switching at the real sunrise and sunset (or
-  as the theme setting says), under a sky with mountain
-  ridges, a low sun or the aurora.
-- **Legacy design** (Settings › Look & feel) switches back
-  to the look from before Polyglot Studio: the coast
-  palettes (Follow the sun, Like the phone, Classic, Dark,
-  Light), Nunito and the old corners. Screen layouts stay
-  the same in both.
-- Text contrast is checked by a test (`SkyClockTest`):
-  Snow, Polar night and every moment of the blend between
-  them keep 4.5:1, and so do the legacy palettes.
-- Onest with tabular numbers, touch targets of 48 dp or
-  more, screen-reader text tagged with its language, and
-  the phone's reduced-motion setting honoured.
+- **Snow** and **Polar night** use the navy hull and
+  red-and-cream sail of the longship logo. The ship
+  appears on the welcome screen and Today. The sail
+  pattern marks the top of each flashcard.
+- In **Settings › Look & feel**, choose a fixed theme,
+  follow the phone, or switch at sunrise and sunset.
+  The selected theme applies across all tabs.
+- **Legacy design** keeps the new layouts and restores the
+  original palettes, Nunito typeface and rounded corners.
+- The active tab indicator moves as you navigate. With
+  reduced motion enabled, the ship, buttons and indicator
+  skip their animations.
+- Screen readers get language tags for study text and
+  spoken time estimates. `SkyClockTest` checks text
+  contrast across themes and transitions, including the
+  white label on the red session button.
 
 ## Releases
 

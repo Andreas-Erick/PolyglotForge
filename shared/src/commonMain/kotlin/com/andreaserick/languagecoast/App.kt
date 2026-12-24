@@ -51,9 +51,6 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -139,6 +136,21 @@ import com.andreaserick.languagecoast.ui.theme.NavGround
 import com.andreaserick.languagecoast.ui.theme.SunlitText
 import com.andreaserick.languagecoast.ui.theme.TextPrimary
 import com.andreaserick.languagecoast.ui.theme.TextSecondary
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import com.andreaserick.languagecoast.ui.theme.SailRed
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 
 /** A tab in the bottom navigation bar. */
 private data class TopLevelDestination(
@@ -327,7 +339,7 @@ private fun AppContent() {
           BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val widthClass = WidthClass.of(maxWidth)
             // On a tablet or an unfolded phone the tabs sit in a rail at the side: along the bottom of a wide
-            // screen the three of them would be spread far apart, and the screens have width to spare but not height.
+            // screen the four of them would be spread far apart, and the screens have width to spare but not height.
             val useRail = widthClass != WidthClass.Compact
             val backStack by navController.currentBackStack.collectAsState()
             // A study session is a focus mode, so it gets the whole screen.
@@ -364,24 +376,43 @@ private fun AppContent() {
                         enter = if (reducedMotion) EnterTransition.None else expandVertically(tween(TRANSITION_MILLIS)),
                         exit = if (reducedMotion) ExitTransition.None else shrinkVertically(tween(TRANSITION_MILLIS))
                     ) {
-                        NavigationBar(containerColor = NavGround, tonalElevation = 0.dp) {
-                            topLevelDestinations.forEach { destination ->
-                                val selected = tabDestination?.hierarchy?.any(destination.isSelected) == true
-                                NavigationBarItem(
-                                    icon = { TabIcon(destination, selected) },
-                                    label = { TabLabel(destination, selected) },
-                                    selected = selected,
-                                    onClick = { openTab(destination) },
-                                    // The open tab gets a quiet pill behind its icon: the bar is for finding your way, so it leaves the accent to
-                                    // what there is to do on the screen. The other tabs are in the secondary text colour, readable on Snow too.
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = TextPrimary,
-                                        indicatorColor = TextPrimary.copy(alpha = 0.10f),
-                                        selectedTextColor = TextPrimary,
-                                        unselectedIconColor = TextSecondary,
-                                        unselectedTextColor = TextSecondary
-                                    )
-                                )
+                        val edge = CardEdge
+                        val active = topLevelDestinations.indexOfFirst { tabDestination?.hierarchy?.any(it.isSelected) == true }
+                        val position = animateFloatAsState(
+                            targetValue = active.coerceAtLeast(0).toFloat(),
+                            animationSpec = if (reducedMotion) snap() else tween(220),
+                            label = "active tab"
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().background(NavGround)
+                                .windowInsetsPadding(WindowInsets.navigationBars)
+                                .drawBehind {
+                                    drawLine(edge, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
+                                    if (active >= 0) {
+                                        val tabWidth = size.width / topLevelDestinations.size
+                                        val centerX = tabWidth * (position.value + 0.5f)
+                                        drawRoundRect(
+                                            SailRed, Offset(centerX - 20.dp.toPx(), 0f),
+                                            Size(40.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx())
+                                        )
+                                    }
+                                }
+                                .selectableGroup()
+                        ) {
+                            topLevelDestinations.forEachIndexed { index, destination ->
+                                val selected = index == active
+                                CompositionLocalProvider(LocalContentColor provides if (selected) SunlitText else TextSecondary) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                                        modifier = Modifier.weight(1f).heightIn(min = 68.dp)
+                                            .selectable(selected, role = Role.Tab) { openTab(destination) }
+                                            .padding(vertical = 8.dp)
+                                    ) {
+                                        TabIcon(destination, selected)
+                                        TabLabel(destination, selected)
+                                    }
+                                }
                             }
                         }
                     }

@@ -73,8 +73,8 @@ fun PaceOptions(pace: Pace, waiting: Int, onPick: (Pace) -> Unit, modifier: Modi
                     Column(modifier = Modifier.weight(1f)) {
                         Text(option.label, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = "${option.newPerDay} new a day · up to ${option.reviewCap} reviews" +
-                                if (waiting > 0) " · ${roughDuration(daysToLearn(waiting, option))} for what's waiting" else "",
+                            text = "${option.newPerDay} new cards a day · up to ${option.reviewCap} reviews" +
+                                if (waiting > 0) " · ${roughDuration(daysToLearn(waiting, option))} for the current queue" else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -106,13 +106,13 @@ fun PaceSheet(pace: Pace, waiting: Int, onPick: (Pace) -> Unit, onDismiss: () ->
         ) {
             Text("How fast do you want to go?", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Text(
-                text = "The pace sets how many new cards a day's session brings. Everything new comes back for review, so a faster pace means longer sessions for weeks, not just today.",
+                text = "Choose how many new cards to study each day. Adding more cards also means more reviews later.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
             )
             PaceOptions(pace = pace, waiting = waiting, onPick = onPick)
             Text(
-                text = "Miss a few days and the session shrinks by itself; nothing piles up at any pace.",
+                text = "After a few days away, your first session back will be shorter.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )

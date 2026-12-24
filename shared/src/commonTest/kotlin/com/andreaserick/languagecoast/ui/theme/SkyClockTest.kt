@@ -1,5 +1,6 @@
 package com.andreaserick.languagecoast.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -19,6 +20,12 @@ class SkyClockTest {
 
     private fun at(zone: TimeZone, y: Int, mo: Int, d: Int, h: Int, mi: Int): Instant =
         LocalDateTime(y, mo, d, h, mi).toInstant(zone)
+
+    @Test
+    fun sailRedSupportsTheSessionLabelAndFlashcardPattern() {
+        assertTrue(contrast(Color.White, SailRed) >= MIN_CONTRAST)
+        assertTrue(contrast(SailCream, SailRed) >= MIN_CONTRAST)
+    }
 
     @Test
     fun everyLookIsReadableOnItsOwn() {

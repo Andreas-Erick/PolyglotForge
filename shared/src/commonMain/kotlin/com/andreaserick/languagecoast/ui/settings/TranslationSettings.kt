@@ -26,7 +26,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +46,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.andreaserick.languagecoast.data.CLOUD_PROVIDERS
 import com.andreaserick.languagecoast.data.CloudProvider
@@ -337,10 +335,7 @@ internal fun rememberCloudKeySave(
  */
 internal val RECOMMENDED_PROVIDER = TranslationProvider.Gemini
 
-/** What the chip of [RECOMMENDED_PROVIDER] says after its name. */
-private const val RECOMMENDED_NOTE = "Recommended · free to start"
-
-/** The chips of a group of providers, with the picked one filled and the recommended one marked. */
+/** Keep the provider names easy to scan. The recommendation sits below the group. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ProviderChips(providers: List<TranslationProvider>, picked: TranslationProvider, onPick: (TranslationProvider) -> Unit) {
@@ -353,24 +348,7 @@ internal fun ProviderChips(providers: List<TranslationProvider>, picked: Transla
             FilterChip(
                 selected = provider == picked,
                 onClick = { onPick(provider) },
-                label = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(provider.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
-                        if (provider == RECOMMENDED_PROVIDER) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            // Quieter than the name, in the chip's own colour, so it reads right picked or not.
-                            // At a large text size it ends in an ellipsis instead of wrapping beside the name.
-                            Text(
-                                RECOMMENDED_NOTE,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = LocalContentColor.current.copy(alpha = 0.78f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                        }
-                    }
-                },
+                label = { Text(provider.label, style = MaterialTheme.typography.labelMedium) },
                 colors = coastChipColors(),
                 border = coastChipBorder(enabled = true, selected = provider == picked),
                 shape = MaterialTheme.shapes.small
@@ -403,15 +381,15 @@ internal fun TranslationProviderSection(
     val cloud = remember { TranslationProvider.entries.filter { it.isCloud } }
     var modelOpen by rememberSaveable { mutableStateOf(false) }
     if (onThePhone.isNotEmpty()) {
-        FieldLabel("On this phone, free")
+        FieldLabel("On this phone (free)")
         ProviderChips(onThePhone, uiState.translationProvider, viewModel::setTranslationProvider)
         Spacer(modifier = Modifier.height(12.dp))
     }
     FieldLabel("Online AI (free or paid account)")
     ProviderChips(cloud, uiState.translationProvider, viewModel::setTranslationProvider)
     Hint(
-        "An online AI needs an API key: a long code you create in your own account with that provider. It lets this app send " +
-            "requests in your name. ${RECOMMENDED_PROVIDER.label} is free to start; with the others you may pay for what you use. " +
+        "We recommend ${RECOMMENDED_PROVIDER.label} to get started for free. Other providers may charge for usage. " +
+            "Create an API key with your provider to let the app send requests on your behalf. " +
             "Providers set their own minimum age for a key. Google, for example, requires 18 or older."
     )
     Spacer(modifier = Modifier.height(10.dp))
@@ -421,9 +399,9 @@ internal fun TranslationProviderSection(
             if (onDeviceTranslationAvailable) {
                 val unsupported = remember { Languages.ALL.filter { onDeviceLanguage(it.name) == null }.map { it.name } }
                 Hint(
-                    "Translations by Google Translate, on your phone. Free and private, and works offline. " +
+                    "Google Translate runs offline on your phone. " +
                         "Each language is downloaded once (about 30 MB). " +
-                        "It only translates, so cards go under the name you give under Topic, or \"$DEFAULT_CATEGORY\"."
+                        "Cards go into the topic you choose or \"$DEFAULT_CATEGORY\"."
                 )
                 if (unsupported.isNotEmpty()) Hint("Not available for ${unsupported.joinToString(", ")}.")
             } else {

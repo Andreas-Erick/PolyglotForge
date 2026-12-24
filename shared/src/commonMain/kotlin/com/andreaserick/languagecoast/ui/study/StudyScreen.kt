@@ -1,6 +1,6 @@
 package com.andreaserick.languagecoast.ui.study
 
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.andreaserick.languagecoast.ui.components.SailCheck
 import androidx.compose.foundation.border
 import com.andreaserick.languagecoast.ui.theme.CardEdge
 import com.andreaserick.languagecoast.ui.components.coastButtonColors
@@ -128,7 +128,6 @@ import com.andreaserick.languagecoast.data.checkAnswer
 import com.andreaserick.languagecoast.data.emojiForCategory
 import com.andreaserick.languagecoast.data.isListItem
 import com.andreaserick.languagecoast.ui.components.ButtonHeight
-import com.andreaserick.languagecoast.ui.components.ButtonLabel
 import com.andreaserick.languagecoast.ui.components.PaceSheet
 import com.andreaserick.languagecoast.ui.components.CardOptionsMenu
 import com.andreaserick.languagecoast.ui.components.CoastButton
@@ -181,7 +180,7 @@ import kotlin.random.Random
  * @param onNavigateBack Callback to navigate back to the previous screen.
  * @param onShowCards Opens the list of the island's cards; null for sessions that span islands.
  * @param onKeepGoing Opens a bonus round on coast `coastId` in `language` ([com.andreaserick.languagecoast.navigation.StudyScreenRoute.bonus]),
- *     offered at the end of the user's first daily session; null leaves "Keep going" out.
+ *     offered at the end of the user's first daily session; null leaves "Practice more" out.
  */
 @Composable
 fun StudyScreen(
@@ -772,6 +771,7 @@ fun FlipStudyView(
                         .fillMaxSize()
                         .graphicsLayer { rotationY = if (showBack) 180f else 0f }
                 ) {
+                    SailCheck(Modifier.align(Alignment.TopStart).padding(start = 20.dp, top = 23.dp))
                     Text(
                         text = listOf(islandName, faceLanguage).filter { it.isNotEmpty() }.joinToString(" · "),
                         style = MaterialTheme.typography.labelMedium,
@@ -780,7 +780,7 @@ fun FlipStudyView(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(start = 24.dp, end = 56.dp, top = 20.dp)
+                            .padding(start = 64.dp, end = 56.dp, top = 20.dp)
                     )
                     // The translation can be heard once it is showing or, when it is the question, right away.
                     if (onSpeak != null && (showBack || isReversed)) {
@@ -931,8 +931,8 @@ internal fun GradeButtons(intervals: Map<Grade, Int>, onGrade: (Grade) -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .background(SurfaceCard, RoundedCornerShape(percent = 50))
-            .border(1.dp, CardEdge, RoundedCornerShape(percent = 50))
+            .background(SurfaceCard, MaterialTheme.shapes.large)
+            .border(1.dp, CardEdge, MaterialTheme.shapes.large)
             .padding(4.dp)
     ) {
         Grade.entries.forEach { grade ->
@@ -1285,7 +1285,7 @@ fun SessionCompleteView(
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                // "Done for today" would argue with the "Keep going" button under it.
+                // "Done for today" would argue with the "Practice more" button under it.
                 text = if (!isCounted) "Nothing kept" else if (firstSession != null) "First session done" else completionTitle(scope),
                 style = MaterialTheme.typography.headlineLarge,
                 color = TextPrimary,
@@ -1295,12 +1295,12 @@ fun SessionCompleteView(
             Text(
                 text = when {
                     // Only about this session: today may count already, from an earlier one.
-                    !isCounted -> "You skipped every new sentence, so this session doesn't count as studying."
+                    !isCounted -> "You skipped all the new sentences. This session doesn’t count toward your streak."
                     // The first day ends after a minute; "see you tomorrow" would send the user away right then.
                     firstSession != null && keptCount > 0 -> "${plural(keptCount, "new card")} learned. Nice start!"
-                    firstSession != null -> "Your first session is done. Nice start!"
-                    scope == StudyScope.Daily && keptCount > 0 -> "${plural(keptCount, "new card")} learned. That's today done; see you tomorrow."
-                    scope == StudyScope.Daily -> "That's today done; see you tomorrow."
+                    firstSession != null -> "Nice start!"
+                    scope == StudyScope.Daily && keptCount > 0 -> "${plural(keptCount, "new card")} learned. See you tomorrow!"
+                    scope == StudyScope.Daily -> "See you tomorrow!"
                     againCount == 0 -> "Every card on the first try."
                     else -> "You worked through every card."
                 },
@@ -1358,7 +1358,7 @@ private fun FirstSessionEndButtons(end: FirstSessionEnd, scope: StudyScope, onBa
     val keepGoing = end.onKeepGoing
     if (keepGoing != null) {
         CoastButton(onClick = keepGoing, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
-            ButtonLabel("Keep going", plural(end.bonusCount, "more sentence"))
+            Text("Practice ${end.bonusCount} more", textAlign = TextAlign.Center)
         }
         Spacer(modifier = Modifier.height(12.dp))
         CoastSecondaryButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
@@ -1372,7 +1372,7 @@ private fun FirstSessionEndButtons(end: FirstSessionEnd, scope: StudyScope, onBa
 
     Spacer(modifier = Modifier.height(8.dp))
     TextButton(onClick = end.onPickPace, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text("Want more each day? Pick a faster pace", style = MaterialTheme.typography.labelMedium, color = SunlitText, textAlign = TextAlign.Center)
+        Text("Change daily pace", style = MaterialTheme.typography.labelMedium, color = SunlitText, textAlign = TextAlign.Center)
     }
 }
 

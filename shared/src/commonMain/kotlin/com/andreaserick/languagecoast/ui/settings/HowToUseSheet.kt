@@ -40,12 +40,12 @@ private val GUIDE = listOf(
     GuideSection(
         "Today",
         listOf(
-            "Today is the whole routine: one short session a day on the language you focus on. It reviews a few due cards (never the whole pile), then offers a few new sentences to keep or skip.",
-            "Tap the flag line to say why you're learning the language: a trip, a person, a job, a show. The new sentences are picked for that reason.",
+            "On Today, check how many cards are due and how long the session will take. Tap “Start session” to review cards, then choose which new sentences to keep.",
+            "Tap “Set a goal” below the illustration, or tap your current goal to edit it. The app uses your goal to choose new sentences.",
             "Say where you'll use the language too (Mexico, Brazil, Switzerland): every translation then uses that place's words and forms.",
             "A kept sentence becomes a card and you practice it at the end of the session. A skipped one isn't offered again.",
-            "After a few days away the session shrinks to a welcome-back size. Whatever a session leaves over waits for another day; the \"review all\" link under the Start button takes the whole pile.",
-            "\"Change\" next to the language switches the focus language.",
+            "After a few days away, you’ll get a shorter session. To study every due card in this language, tap “Review all” below “Start session” when it appears.",
+            "If you study several languages, tap “Change” beside your goal to switch languages.",
             "The basics come first: the first 120 new sentences come from the starter bank, translated by your provider. That is about six weeks at the Steady pace. After that your AI provider suggests sentences for your goal."
         )
     ),
@@ -118,7 +118,7 @@ private val GUIDE = listOf(
             "Today's session is the daily routine: the cards that are due, then a few new ones. Open a language or a topic under Languages to study just that. Spaced repetition decides when each card comes back.",
             "New cards don't pile up. A topic you add or have written waits with its cards marked \"new\", and each day's session introduces a few of them.",
             "For a new card, \"Learn it\" lets you practice it at the end of the session, and \"I know this\" sends it days ahead.",
-            "The pace sets how many new cards a day: Steady is 3, Fast 10, Sprint 20. Change it under the Start button on Today or in Settings. Opening a topic studies all of it at once, if you'd rather.",
+            "Tap “Change pace” on Today or open Settings › Pace. Steady introduces up to 3 new cards a day, Fast up to 10 and Sprint up to 20.",
             "Flip: tap \"Show answer\", then grade yourself with Again, Hard, Good or Easy. " +
                 "You can also swipe left for Again and right for Good.",
             "Type: type the translation and tap \"Check answer\". Capitals and punctuation don't matter, accents do. A slip of a letter counts as Hard.",
@@ -159,7 +159,7 @@ private val GUIDE = listOf(
             } else {
                 "Your cards are saved on this phone only: there is no account and no copy online, so removing the app removes them too."
             },
-            "Tap the search icon on Languages to find a card in any language by its native text, translation or alternatives.",
+            "Tap the search icon on Today or Languages to find a card in any language by its native text, translation or alternatives.",
             "Tap ⋮ on a topic and \"See cards\" to list its cards with when each is due next.",
             "Tap a card there, or \"Edit card\" in the ⋮ menu while studying, to fix its translation and alternatives or move it to another topic.",
             "Not sure a card is right? \"Check translation\" in the ⋮ menu while studying has your AI provider read it as a native speaker would. Nothing changes unless you tap \"Use this\".",

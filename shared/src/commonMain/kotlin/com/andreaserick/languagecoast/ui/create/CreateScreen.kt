@@ -6,7 +6,6 @@ import com.andreaserick.languagecoast.ui.components.ReadingColumn
 import com.andreaserick.languagecoast.ui.components.dayOfWeekName
 import com.andreaserick.languagecoast.ui.components.CombProgress
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +32,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.andreaserick.languagecoast.ui.components.Harbor
+import com.andreaserick.languagecoast.ui.components.TicketSeam
+import com.andreaserick.languagecoast.ui.theme.SailRed
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
@@ -48,6 +52,7 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -63,7 +68,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -116,9 +120,6 @@ import com.andreaserick.languagecoast.data.TranslationProvider
 import com.andreaserick.languagecoast.data.emojiForCategory
 import com.andreaserick.languagecoast.data.islandEmoji
 import com.andreaserick.languagecoast.data.onDeviceTranslationAvailable
-import com.andreaserick.languagecoast.resources.Res
-import com.andreaserick.languagecoast.resources.logo_mark
-import com.andreaserick.languagecoast.resources.logo_mark_light
 import com.andreaserick.languagecoast.ui.theme.isDarkPalette
 import com.andreaserick.languagecoast.ui.components.ButtonHeight
 import com.andreaserick.languagecoast.ui.components.CardOptionsMenu
@@ -128,7 +129,6 @@ import com.andreaserick.languagecoast.ui.components.TooltipIconButton
 import com.andreaserick.languagecoast.ui.settings.HowToUseSheet
 import com.andreaserick.languagecoast.ui.settings.SETTINGS_FOCUS_BACKUP
 import com.andreaserick.languagecoast.ui.settings.SETTINGS_FOCUS_TRANSLATION
-import com.andreaserick.languagecoast.ui.components.ButtonLabel
 import com.andreaserick.languagecoast.ui.components.CoastButton
 import com.andreaserick.languagecoast.ui.components.CoastSecondaryButton
 import com.andreaserick.languagecoast.ui.components.CoastTextField
@@ -162,7 +162,6 @@ import com.andreaserick.languagecoast.ui.theme.TextSecondary
 import com.andreaserick.languagecoast.data.RouteLevel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -400,33 +399,15 @@ private fun CreateContent(
     if (batch?.isSaving == true) KeepScreenOn()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // The tab is called Today; only the welcome before the first coast carries the app's name.
-        val welcoming = !uiState.isLoadingCoasts && uiState.selectedCoast == null
-        val plan = uiState.plan
-        val sessionReady = uiState.selectedCoast != null && plan != null && !plan.isEmpty && !uiState.doneToday
-        ScreenHeader(
-            // On a day with a session, the title is the session itself: "11 cards today." then how long it takes.
-            title = when {
-                welcoming -> "Polyglot Forge"
-                sessionReady -> "${plural(plan!!.reviewCount + plan.newCount, "card")} today."
-                else -> "Today"
-            },
-            // A non-breaking space keeps the number with its unit when the headline wraps ("About 5 / minutes.").
-            continuation = if (sessionReady) "About ${plural(plan!!.minutes, "minute").replace(' ', '\u00A0')}." else null,
-            overline = if (welcoming) null else todayOverline(uiState.streakCount),
-            leading = {
-                // The mark spans its canvas from side to side, so its left edge lines up with the text below.
-                Image(
-                    painter = painterResource(if (isDarkPalette) Res.drawable.logo_mark else Res.drawable.logo_mark_light),
-                    contentDescription = null,
-                    modifier = Modifier.size(56.dp)
-                )
-            },
-            actions = {
-                // Finding a card is a job of every day, so it is here as well as on My Coasts.
-                if (uiState.selectedCoast != null) TooltipIconButton(icon = Icons.Default.Search, label = "Search cards", onClick = onSearch)
-            }
-        )
+        if (uiState.selectedCoast != null) {
+            ScreenHeader(
+                title = "Today",
+                subtitle = todayOverline(uiState.streakCount),
+                actions = {
+                    TooltipIconButton(icon = Icons.Default.Search, label = "Search cards", onClick = onSearch)
+                }
+            )
+        }
 
         val selectedCoast = uiState.selectedCoast
         when {
@@ -613,174 +594,182 @@ private fun DailyCard(
     onSetUpTranslation: () -> Unit
 ) {
     val language = Languages.byName(coast.language)
-    ContentCard(padding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(size = 40.dp) { TileEmoji(language?.flag ?: "🌍", tileSize = 40.dp) }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+    ContentCard(padding = PaddingValues(0.dp)) {
+        Harbor {
+            Column(Modifier.padding(start = 18.dp, end = 132.dp, top = 18.dp, bottom = 44.dp)) {
+                val ink = if (isDarkPalette) Color.White else Color(0xFF102F49)
                 Text(
-                    text = coast.region?.let { "${coast.language} · $it" } ?: coast.language,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = coast.language,
+                    color = ink,
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.semantics { heading() }
                 )
-                GoalLine(goal = coast.goal, onClick = onEditGoal)
-            }
-            if (coasts.size > 1) CoastPicker(coasts = coasts, selected = coast, onSelected = onCoastSelected)
-        }
-        if (level == null) {
-            HorizontalDivider(color = SurfaceRaised, modifier = Modifier.padding(vertical = 14.dp))
-        } else {
-            // The line under the coast is the level's progress: where today's session is taking the user.
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    // A status, not something to tap, so it stays neutral as on Languages; the accent is the Start button's.
-                    Pill(level.level.shortLabel, container = SurfaceSelected, content = TextPrimary)
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text("${(level.progress * 100).roundToInt()}%", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                CombProgress(progress = level.progress, bars = 30, height = 16.dp)
+                Text(
+                    text = listOfNotNull(language?.flag, coast.region ?: language?.nativeName).joinToString("  "),
+                    color = ink,
+                    style = MaterialTheme.typography.titleSmall
+                )
             }
         }
-
-        when {
-            plan == null -> Unit
-            doneToday -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Check, contentDescription = null, tint = Seafoam, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Done for today", style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { GoalLine(goal = coast.goal, onClick = onEditGoal) }
+                if (coasts.size > 1) CoastPicker(coasts = coasts, selected = coast, onSelected = onCoastSelected)
+            }
+            if (level != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(level.level.shortLabel, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Text("${(level.progress * 100).roundToInt()}%", style = MaterialTheme.typography.titleSmall)
                 }
-                Text(
-                    text = "You've studied today. The next session is ready tomorrow.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                if (!plan.isEmpty) {
-                    // A little padding keeps the first and last glyphs clear of the button's clip; the offset lines the text up with the card's text.
-                    TextButton(
-                        onClick = onStart,
-                        contentPadding = PaddingValues(horizontal = 6.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = SunlitText),
-                        modifier = Modifier.offset(x = (-6).dp)
-                    ) {
-                        // The label's parts take the button's text style and colour, as a plain Text in it did before.
-                        ProvideTextStyle(MaterialTheme.typography.labelMedium) {
-                            ButtonLabel(
-                                action = "Another round",
-                                detail = listOfNotNull(
-                                    plan.reviewCount.takeIf { it > 0 }?.let { "$it to review" },
-                                    plan.newCount.takeIf { it > 0 }?.let { "$it new" }
-                                ).joinToString(", ")
-                            )
+                CombProgress(progress = level.progress, height = 16.dp)
+            }
+        }
+        TicketSeam()
+        Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 16.dp)) {
+            when {
+                plan == null -> Unit
+                doneToday -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = Seafoam, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Done for today", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(
+                        text = if (plan.isEmpty) "Your next session is ready tomorrow."
+                            else "Next round · " + sessionSummary(plan),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    if (!plan.isEmpty) {
+                        Spacer(Modifier.height(12.dp))
+                        CoastSecondaryButton(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
+                            Text("Start another round")
                         }
                     }
                 }
-            }
-            !plan.isEmpty -> {
-                Text(
-                    text = if (plan.isWelcomeBack) "Welcome back" else "Today's session",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = if (plan.isWelcomeBack) "Just a small one to get going: ${sessionSummary(plan)}." else sessionSummary(plan),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                CoastButton(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
-                    if (plan.isWelcomeBack) Text("Ease back in") else ButtonLabel("Start", "about ${plural(plan.minutes, "minute")}")
+                !plan.isEmpty -> {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = if (plan.isWelcomeBack) "Welcome back" else "${plural(plan.reviewCount + plan.newCount, "card")} today",
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.padding(end = 12.dp)
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.align(Alignment.CenterVertically).clearAndSetSemantics {
+                                contentDescription = "About ${plural(plan.minutes, "minute")}"
+                            }
+                        ) {
+                            Icon(Icons.Outlined.Schedule, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
+                            Text("${plan.minutes} min", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                        }
+                    }
+                    Text(sessionSummary(plan), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    CoastButton(
+                        onClick = onStart,
+                        colors = ButtonDefaults.buttonColors(containerColor = SailRed, contentColor = Color.White),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)
+                    ) {
+                        Text("Start session", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(20.dp))
+                    }
+                    if (plan.leftOver > 0) LeftOverLine(leftOver = plan.leftOver, dueOnCoast = plan.dueOnCoast, onReviewAll = onReviewCoast)
+                    WaitingLine(waiting = plan.newOnCoast, pace = pace, onChangePace = onChangePace)
                 }
-                if (plan.leftOver > 0) LeftOverLine(leftOver = plan.leftOver, dueOnCoast = plan.dueOnCoast, onReviewAll = onReviewCoast)
-                WaitingLine(waiting = plan.newOnCoast, pace = pace, onChangePace = onChangePace)
-            }
-            isPreparing -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = SunlitText, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(12.dp))
+                isPreparing -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(color = SunlitText, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = when {
+                                coastHasCards -> "Nothing due. Preparing new sentences…"
+                                // The first translation on the phone fetches a language pack, on whatever network there is; better said than not.
+                                provider == TranslationProvider.OnDevice ->
+                                    "Getting your first sentences ready. The first time, the phone downloads its ${coast.language} translator " +
+                                        "(about 30 MB), which usually takes under a minute on Wi-Fi. Meanwhile, browse the starter sentences."
+                                else -> "Getting your first sentences ready. This usually takes under a minute."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                    }
+                }
+                coastHasCards -> {
+                    Text("All caught up", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = when {
-                            coastHasCards -> "Nothing due. Preparing new sentences…"
-                            // The first translation on the phone fetches a language pack, on whatever network there is; better said than not.
-                            provider == TranslationProvider.OnDevice ->
-                                "Getting your first sentences ready. The first time, the phone downloads its ${coast.language} translator " +
-                                    "(about 30 MB), which usually takes under a minute on Wi-Fi. Meanwhile, browse the starter sentences."
-                            else -> "Getting your first sentences ready. This usually takes under a minute."
-                        },
+                        text = if (engineReady) "Nothing due today and no new sentences ready. Add one of your own, or come back tomorrow."
+                        else "Nothing due today. " + setUpText(provider, awaitingPermission),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    if (engineReady && suggestionError != null) {
+                        SuggestionProblem(suggestionError, onRetry = onRetrySuggestions)
+                        // Two actions one above the other need a gap, or a tap meant for one lands on the other.
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    if (!engineReady) {
+                        TextButton(onClick = onSetUpTranslation, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                            Text(setUpAction(awaitingPermission), style = MaterialTheme.typography.labelMedium, color = SunlitText)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    TextButton(onClick = onReviewCoast, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                        Text("Practice anyway", style = MaterialTheme.typography.labelMedium, color = SunlitText)
+                    }
+                }
+                !engineReady -> {
+                    Text("One quick step before your first sentences", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = setUpText(provider, awaitingPermission),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
                 }
-            }
-            coastHasCards -> {
-                Text("All caught up", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = if (engineReady) "Nothing due today and no new sentences ready. Add one of your own, or come back tomorrow."
-                    else "Nothing due today. " + setUpText(provider, awaitingPermission),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                if (engineReady && suggestionError != null) {
-                    SuggestionProblem(suggestionError, onRetry = onRetrySuggestions)
-                    // Two actions one above the other need a gap, or a tap meant for one lands on the other.
-                    Spacer(modifier = Modifier.height(8.dp))
+                else -> {
+                    Text("Nothing here yet", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Start with the sentences everyone needs in ${coast.language}, or add one of your own." +
+                            if (provider == TranslationProvider.OnDevice) " An AI provider in Settings can suggest sentences for your goal too." else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    if (suggestionError != null) SuggestionProblem(suggestionError, onRetry = onRetrySuggestions)
                 }
-                if (!engineReady) {
-                    TextButton(onClick = onSetUpTranslation, contentPadding = PaddingValues(horizontal = 0.dp)) {
-                        Text(setUpAction(awaitingPermission), style = MaterialTheme.typography.labelMedium, color = SunlitText)
+            }
+            if (plan != null && plan.isEmpty && !doneToday) {
+                Spacer(modifier = Modifier.height(8.dp))
+                if (engineReady) {
+                    CoastSecondaryButton(onClick = onBrowseStarters, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
+                        Text("Browse starter sentences")
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                }
-                TextButton(onClick = onReviewCoast, contentPadding = PaddingValues(horizontal = 0.dp)) {
-                    Text("Practice anyway", style = MaterialTheme.typography.labelMedium, color = SunlitText)
+                    TextButton(onClick = onAddOwn, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text("Or add your own", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    }
+                } else {
+                    // Starter sentences need translating, so the way in is setting up translation, or a card typed by hand meanwhile.
+                    CoastButton(onClick = onSetUpTranslation, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
+                        Text(setUpAction(awaitingPermission), textAlign = TextAlign.Center)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = onAddOwn, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text("Or type a card yourself", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    }
                 }
             }
-            !engineReady -> {
-                Text("One quick step before your first sentences", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = setUpText(provider, awaitingPermission),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-            }
-            else -> {
-                Text("Nothing here yet", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "Start with the sentences everyone needs in ${coast.language}, or add one of your own." +
-                        if (provider == TranslationProvider.OnDevice) " An AI provider in Settings can suggest sentences for your goal too." else "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                if (suggestionError != null) SuggestionProblem(suggestionError, onRetry = onRetrySuggestions)
-            }
-        }
-        if (plan != null && plan.isEmpty && !doneToday) {
-            Spacer(modifier = Modifier.height(8.dp))
-            if (engineReady) {
-                CoastSecondaryButton(onClick = onBrowseStarters, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
-                    Text("Browse starter sentences")
-                }
+            if (plan != null && dueEverywhere > plan.dueOnCoast) {
+                // It usually sits under another action (a button or a tappable line), so it keeps the same gap from it.
                 Spacer(modifier = Modifier.height(8.dp))
-                TextButton(onClick = onAddOwn, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Or add your own", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                TextButton(onClick = onReviewAll, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    Text("${plural(dueEverywhere, "card")} due across all languages", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
                 }
-            } else {
-                // Starter sentences need translating, so the way in is setting up translation, or a card typed by hand meanwhile.
-                CoastButton(onClick = onSetUpTranslation, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
-                    if (awaitingPermission != null) Text(setUpAction(awaitingPermission)) else ButtonLabel(setUpAction(null), "about 2 minutes")
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                TextButton(onClick = onAddOwn, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Or type a card yourself", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                }
-            }
-        }
-        if (plan != null && dueEverywhere > plan.dueOnCoast) {
-            // It usually sits under another action (a button or a tappable line), so it keeps the same gap from it.
-            Spacer(modifier = Modifier.height(8.dp))
-            TextButton(onClick = onReviewAll, contentPadding = PaddingValues(horizontal = 0.dp)) {
-                Text("${plural(dueEverywhere, "card")} due across all languages", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
             }
         }
     }
@@ -822,38 +811,28 @@ private fun SuggestionProblem(reason: String, onRetry: () -> Unit) {
     }
 }
 
-/**
- * What the capped session leaves behind, as one quiet sentence under the Start button: "56 more cards can
- * wait for another day, or review all 68." The line reads as one thought and wraps like prose on narrow
- * screens; the accent words only show where the tap leads.
- */
+/** The review link includes every due card, even those outside today's session. */
 @Composable
 private fun LeftOverLine(leftOver: Int, dueOnCoast: Int, onReviewAll: () -> Unit) {
     val text = buildAnnotatedString {
-        append("${plural(leftOver, "more card")} can wait for another day, or ")
-        withStyle(SpanStyle(color = SunlitText, fontWeight = FontWeight.SemiBold)) { append("review all $dueOnCoast") }
-        append(".")
+        append("${plural(leftOver, "more card")} can wait. ")
+        withStyle(SpanStyle(color = SunlitText, fontWeight = FontWeight.SemiBold)) { append("Review all $dueOnCoast") }
     }
     TappableLine(text = text, onClickLabel = "review all $dueOnCoast", onClick = onReviewAll)
 }
 
-/**
- * The pace, under the Start button: with new cards waiting on the coast, how long they take at this pace
- * ("212 new cards are waiting: about 10 weeks at the steady pace. Go faster."); otherwise just the pace
- * and the way to change it. Tapped as a whole, like [LeftOverLine].
- */
+/** The estimate covers the entire queue of new cards at the current pace. */
 @Composable
 private fun WaitingLine(waiting: Int, pace: Pace, onChangePace: () -> Unit) {
     val text = buildAnnotatedString {
         if (waiting > 0) {
-            append("${plural(waiting, "new card")} ${if (waiting == 1) "is" else "are"} waiting: ${roughDuration(daysToLearn(waiting, pace))} at the ${pace.label.lowercase()} pace. ")
+            append("${plural(waiting, "new card")} waiting · ${roughDuration(daysToLearn(waiting, pace))} at this pace. ")
         } else {
-            append("${pace.label} pace, up to ${pace.newPerDay} new a day. ")
+            append("${pace.label} pace · Up to ${pace.newPerDay} new cards a day. ")
         }
         withStyle(SpanStyle(color = SunlitText, fontWeight = FontWeight.SemiBold)) {
-            append(if (pace == Pace.Sprint) "Change pace" else if (waiting > 0) "Go faster" else "Change pace")
+            append("Change pace")
         }
-        append(".")
     }
     TappableLine(text = text, onClickLabel = "change the pace", onClick = onChangePace)
 }
@@ -924,7 +903,7 @@ private fun GoalLine(goal: String?, onClick: () -> Unit) {
         Icon(Icons.Default.Flag, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = goal ?: "Why are you learning it? Tap to say",
+            text = goal ?: "Set a goal",
             style = MaterialTheme.typography.bodySmall,
             color = if (goal == null) SunlitText else TextSecondary,
             maxLines = 1,
@@ -1441,38 +1420,38 @@ private fun Onboarding(
             .verticalScroll(rememberScrollState())
             .padding(ScreenMargin)
     ) {
-        // What the app is for comes first: the logo is already in the header above.
+        Harbor(modifier = Modifier.clip(MaterialTheme.shapes.extraLarge), centered = true)
+        Spacer(Modifier.height(18.dp))
+        Text("Polyglot Forge", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
         Text(
-            "Learn the sentences you'll actually say",
-            style = MaterialTheme.typography.headlineSmall,
-            color = SunlitText,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            "A few minutes a day, picked for why you're learning.",
+            "Learn the sentences you’ll use every day.",
             color = TextSecondary,
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(28.dp))
-        // The goal question that follows "Start a coast" is the third step.
+        Spacer(Modifier.height(20.dp))
         Text("Step $step of 3", style = MaterialTheme.typography.labelMedium, color = SunlitText)
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(Modifier.height(6.dp))
+        CombProgress(progress = step / 3f, modifier = Modifier.width(104.dp), height = 6.dp)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            if (step == 1) "Your native language" else "What do you want to learn?",
+            style = MaterialTheme.typography.headlineSmall,
+            color = TextPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            if (step == 1) "We’ll use it for translations and explanations."
+            else "Choose a language, then tell us why you’re learning it.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(16.dp))
+        val actionColors = ButtonDefaults.buttonColors(containerColor = SailRed, contentColor = Color.White)
         if (step == 1) {
-            Text(
-                "Which language do you speak?",
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextPrimary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "Cards are explained and translated into it.",
-                color = TextSecondary,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(24.dp))
             ContentCard(onClick = { showNativePicker = true }, onClickLabel = "change your language") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile { TileEmoji(native?.flag ?: "🌍") }
@@ -1486,28 +1465,18 @@ private fun Onboarding(
                     Text("Change", style = MaterialTheme.typography.labelMedium, color = SunlitText)
                 }
             }
-            Spacer(modifier = Modifier.height(24.dp))
-            CoastButton(onClick = { step = 2 }, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
+            Spacer(Modifier.height(16.dp))
+            CoastButton(
+                onClick = { step = 2 },
+                colors = actionColors,
+                modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)
+            ) {
                 Text("Continue")
             }
         } else {
-            Text(
-                "Which language do you want to learn?",
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextPrimary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "Each language gets its own page, with its cards grouped by topic. " +
-                    "Next you'll be asked why you're learning it, so that new sentences fit.",
-                color = TextSecondary,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(24.dp))
             CoastButton(
                 onClick = onStartCoast,
+                colors = actionColors,
                 enabled = availableLanguages.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)
             ) {
@@ -1883,7 +1852,6 @@ private fun BatchSheet(
         )
     }
 }
-
 
 /** The small line above Today's title: the date, and the streak once there is one ("Sunday 29 November · 12-day streak"). */
 @Composable

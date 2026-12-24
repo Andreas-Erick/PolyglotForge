@@ -9,12 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Translate
@@ -27,14 +26,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.andreaserick.languagecoast.data.Languages
 import com.andreaserick.languagecoast.data.Level
 import com.andreaserick.languagecoast.ui.components.CoastButton
 import com.andreaserick.languagecoast.ui.components.ContentCard
 import com.andreaserick.languagecoast.ui.components.EmptyState
-import com.andreaserick.languagecoast.ui.components.IconTile
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import com.andreaserick.languagecoast.ui.theme.SailCream
+import com.andreaserick.languagecoast.ui.theme.SailRed
 import com.andreaserick.languagecoast.ui.components.ScreenHeader
 import com.andreaserick.languagecoast.ui.components.ScreenMargin
 import com.andreaserick.languagecoast.ui.components.SegmentedSwitch
@@ -74,7 +83,7 @@ fun StudioScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ScreenHeader(title = "Your studio.", continuation = "Use what you've learned.")
+        ScreenHeader(title = "Studio", subtitle = "Practice with the words you’ve learned.")
 
         if (uiState.coasts.size > 1) {
             Row(
@@ -108,7 +117,7 @@ fun StudioScreen(
             Spacer(modifier = Modifier.height(8.dp))
             Text(uiState.level.shortLabel, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Text(
-                "${uiState.level.can} Guessed from the cards you've learned; change it any time.",
+                "${uiState.level.can} You can change levels at any time.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -119,22 +128,36 @@ fun StudioScreen(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(horizontal = ScreenMargin).padding(bottom = 24.dp)) {
             uiState.aiProblem?.let { problem ->
                 ContentCard {
-                    Text("The studios need an AI provider", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                    Text("Set up Studio", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(problem, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                     Spacer(modifier = Modifier.height(12.dp))
-                    CoastButton(onClick = onOpenSettings) { Text("Set one up") }
+                    CoastButton(onClick = onOpenSettings) { Text("Open settings") }
                 }
             }
             val coast = uiState.selectedCoast?.coast
             val ready = coast != null && uiState.aiProblem == null
             // Practice sheets are drawn as PDFs, which only the Android app can do.
-            Studio.entries.filter { it != Studio.PracticeSheets || uiState.canPrintSheets }.forEach { studio ->
-                StudioCard(
-                    studio = studio,
-                    enabled = ready,
-                    onClick = { if (coast != null) onOpen(studio, coast.coastId, coast.displayName, uiState.level) }
-                )
+            val modes = Studio.entries.filter { it != Studio.PracticeSheets || uiState.canPrintSheets }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = if (maxWidth < 308.dp || LocalDensity.current.fontScale > 1.2f) 1 else 2
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    modes.chunked(columns).forEach { pair ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                        ) {
+                            pair.forEach { studio ->
+                                StudioCard(
+                                    studio = studio,
+                                    enabled = ready,
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    onClick = { if (coast != null) onOpen(studio, coast.coastId, coast.displayName, uiState.level) }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -142,28 +165,34 @@ fun StudioScreen(
 
 /** The studios, in the order the tab shows them. */
 enum class Studio(val title: String, val description: String, val icon: ImageVector) {
-    Conversation("Conversation", "Role-play a scene with the AI. It answers at your level and corrects you as you go.", Icons.Default.Chat),
-    Writing("Writing", "Keep a journal. Each entry comes back corrected, and your mistakes can become cards.", Icons.Default.Edit),
-    Reading("Reading", "Read a story made from words you know, or paste a text. Tap any word to have it explained.", Icons.AutoMirrored.Filled.MenuBook),
-    PracticeSheets("Practice sheets", "Print exercises written from your cards, weighted toward the ones you keep forgetting.", Icons.Default.PictureAsPdf)
+    Conversation("Conversation", "Role-play a scene with AI feedback.", Icons.AutoMirrored.Filled.Chat),
+    Writing("Writing", "Write a journal entry and get corrections.", Icons.Default.Edit),
+    Reading("Reading", "Read a story or paste your own text.", Icons.AutoMirrored.Filled.MenuBook),
+    PracticeSheets("Practice sheets", "Print exercises based on your cards.", Icons.Default.PictureAsPdf)
 }
 
 @Composable
-private fun StudioCard(studio: Studio, enabled: Boolean, onClick: () -> Unit) {
-    ContentCard(onClick = if (enabled) onClick else null, onClickLabel = "open ${studio.title}") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile { Icon(studio.icon, contentDescription = null) }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    studio.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (enabled) TextPrimary else TextSecondary
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(studio.description, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+private fun StudioCard(studio: Studio, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val tint = when (studio) {
+        Studio.Conversation -> Color(0xFFBDE4F9)
+        Studio.Writing -> SailCream
+        Studio.Reading -> Color(0xFFBFEADA)
+        Studio.PracticeSheets -> Color(0xFFFFD6D9)
+    }
+    ContentCard(modifier = modifier, onClick = if (enabled) onClick else null, onClickLabel = "open ${studio.title}") {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Box(Modifier.size(42.dp).background(tint, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(studio.icon, contentDescription = null,
+                    tint = if (studio == Studio.PracticeSheets) SailRed else Color(0xFF103557))
+            }
+            if (enabled) {
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
             }
         }
+        Spacer(Modifier.height(14.dp))
+        Text(studio.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Spacer(Modifier.height(4.dp))
+        Text(studio.description, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
     }
 }
