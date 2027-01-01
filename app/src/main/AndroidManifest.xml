@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only if the user switches on exact sun times for Follow the sun: the town, never stored more exactly or sent. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- The permission alone would make Google Play hide the app from devices without location, such as some Chromebooks. -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <!-- Lets the app find the text-to-speech engine on Android 11 and later (package visibility). -->
     <queries>
