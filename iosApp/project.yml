@@ -26,14 +26,15 @@ targets:
         LSRequiresIPhoneOS: true
         # Portrait only, until landscape has been looked at on an iPhone.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        # The launch screen is the dark coast (LaunchBackground in Assets.xcassets), the theme the app starts
-        # in. iOS draws it before the app runs, so it cannot follow a theme picked in Settings.
+        # The launch screen is the app's ground (LaunchBackground in Assets.xcassets): Snow's while the iPhone is
+        # light, Polar night's while it is dark. iOS draws it before the app runs, so it cannot follow a theme
+        # picked in Settings or the time of day; the iPhone's own appearance is the nearest guess.
         UILaunchScreen:
           UIColorName: LaunchBackground
-        # Light status bar text over the launch screen. Once the app runs, the status bar follows the app's
-        # theme (applyInterfaceStyle in shared/src/iosMain). That relies on the status bar being decided per
-        # view controller, which is the default, so UIViewControllerBasedStatusBarAppearance must stay unset.
-        UIStatusBarStyle: UIStatusBarStyleLightContent
+        # UIStatusBarStyle stays unset, so the status bar text suits the launch screen in light and in dark.
+        # Once the app runs, the status bar follows the app's theme (applyInterfaceStyle in shared/src/iosMain).
+        # That relies on the status bar being decided per view controller, which is the default, so
+        # UIViewControllerBasedStatusBarAppearance must stay unset too.
         # Lets Compose draw at the screen's full refresh rate (ProMotion).
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false

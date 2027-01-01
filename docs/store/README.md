@@ -1,12 +1,8 @@
 # Store listings
 
-Texts, images and form answers for Google Play and the App Store, ready to paste into the Play Console and App Store Connect. Written for version 3.1.0 on November 15, 2026, and moved to the name Polyglot Forge on November 29, 2026.
+Texts, images and form answers for Google Play and the App Store, ready to paste into the Play Console and App Store Connect.
 
-The texts describe 3.1.0: the permission dialog for cloud AI providers, "Report this answer", the links under Settings > About, reminders that ask after the first session, and practice sheets with word help. Do not publish them with an older build.
-
-> **Checked against 3.5.0 on November 22, 2026.** The data safety and privacy answers cover location since 3.4.0; the store descriptions were not rewritten after 3.1.0 and don't mention what came later. What changed since 3.1.0 that a listing could show: the default look is now *Follow the sun* (five time-of-day palettes; Classic, Dark and Light remain), which can use the phone's location (see the location answers below), and every cloud provider streams its answers. The "What's new" text for 3.1.0 is kept below; a draft for the rename follows it.
-
-> **Renamed on November 29, 2026.** The app is now Polyglot Forge: each language has its own page, and cards sit in topics (the app used to say coasts and islands). Since 5.0.0 it shows the Nordic look (Snow by day, Polar night after dark), and the theme setting is offered again. The listing texts, the review notes and the screenshots below follow the new name and look. The descriptions still don't mention what came after 3.1.0.
+Checked against the app on January 1, 2027, for the release after 5.5.0: the listing texts, the form answers, the review notes and the Android screenshots all describe that build. Do not publish them with an older one.
 
 Two placeholders appear in this file:
 
@@ -28,16 +24,16 @@ Character counts include line breaks. The two full descriptions share most of th
 
 | Field | Store | Limit | This text |
 |---|---|---|---|
-| App name | both | 30 | 15 |
+| App name | both | 30 | 14 |
 | Short description | Google Play | 80 | 77 |
 | Subtitle | App Store | 30 | 30 |
 | Promotional text | App Store | 170 | 159 |
 | Keywords | App Store | 100 bytes | 96 |
-| Full description | Google Play | 4000 | 3930 |
-| Full description | App Store | 4000 | 3331 |
-| What's new in 3.1.0 | Google Play | 500 | 469 |
+| Full description | Google Play | 4000 | 3984 |
+| Full description | App Store | 4000 | 3559 |
+| What's new in the next release | Google Play | 500 | 404 |
 
-**App name** (both stores, 15 of 30 characters):
+**App name** (both stores, 14 of 30 characters):
 
 ```text
 Polyglot Forge
@@ -60,7 +56,7 @@ Flashcards from your sentences
 **Promotional text** (App Store, 159 of 170 characters):
 
 ```text
-One short session a day: a few cards to review, then new sentences picked for your goal. Follow a route from A1 to B1, with topics written about your own life.
+One short session a day: a few cards to review, then new sentences picked for your goal. Follow a route from A1 to C2, with topics written about your own life.
 ```
 
 **Keywords** (App Store, 96 of 100 bytes). No word from the name or the subtitle is repeated, every keyword is longer than two characters, and no other app is named:
@@ -69,7 +65,7 @@ One short session a day: a few cards to review, then new sentences picked for yo
 vocabulary,learn,study,translate,phrases,srs,fsrs,spaced repetition,cefr,memorize,german,spanish
 ```
 
-**Full description, Google Play** (3930 of 4000 characters). The last paragraph is the Languages line. Google Translate is named because Google's attribution rules ask the description to say that it powers the translation:
+**Full description, Google Play** (3984 of 4000 characters). The last paragraph is the Languages line. Google Translate is named because Google's attribution rules ask the description to say that it powers the translation:
 
 ```text
 Polyglot Forge is a flashcard app for the sentences you actually want to say. It brings each card back just before you would forget it.
@@ -81,11 +77,11 @@ One short session a day
 • Say why you are learning the language (a trip, a person, a job) and where you will use it. New sentences are picked for that goal, and an AI provider translates with that place's words.
 • Pick a pace: Steady, Fast or Sprint (3, 10 or 20 new cards a day). After a few days away the session shrinks instead of piling up.
 
-A route from A1 to B1
-• Every language shows the level you are on, how far you are, and the next topic to take.
+A route from A1 to C2
+• See your level, how far you are, and the next topic to take.
 • About 900 starter sentences and words in 37 topics, from greetings to paperwork. One tap adds a topic.
 • Topics about you: answer a few optional questions about your family, home, work and free time, and an AI model writes sentences about your own life. You look them over and keep what is true.
-• At B1: opinions with reasons, telling a story, complaints, what-ifs.
+• From B1 up: opinions, stories, debates, and later humour and subtext.
 
 Your own sentences
 • Type a sentence in your language. It is translated and filed under a topic.
@@ -97,12 +93,15 @@ Study your way
 • Flip the card and grade yourself, type the translation, or fill the gap in it.
 • Spaced repetition (FSRS) decides when each card comes back.
 • Leaky words: the cards you keep forgetting, in one short session.
-• Practice sheets: a PDF of new sentences to translate, each built from one of your cards, with word help and an answer key.
+• Practice sheets: a PDF of new sentences built from your cards, with an answer key.
+
+Use it in the Studio
+• Act out a scene in a conversation, keep a journal that gets corrected, or read a short story at your level.
 
 On the back of every card
 • Hear the translation read aloud.
 • Tap a word and your AI provider explains it, with a dict.cc link alongside.
-• Check translation: your AI provider reads the card as a native speaker would and suggests a fix.
+• Check translation: a second look at the card, as a native speaker would read it.
 • Ask about this card: why this form, when would I say this?
 • Rehearse a topic as a one-minute talk.
 
@@ -117,19 +116,19 @@ There is no account, and the app has no server of its own: your cards are stored
 
 Translate on your phone, free and offline once a language is downloaded. The built-in translator is powered by Google Translate. It sends Google usage diagnostics, not your text, and it only translates.
 
-Topics about you, the B1 topics, practice sheets, word explanations, checks and questions need an AI model: a local one that runs on your phone (a download of 0.6 GB or more, on recent phones), or a cloud AI provider with your own API key (Google Gemini, OpenAI, Anthropic Claude, Groq, DeepSeek or OpenRouter). Before the app sends a cloud provider anything, it shows what is sent and asks your permission. Your text then goes straight from your phone to it.
+The Studio, topics about you, topics from B1 up, practice sheets, word explanations and checks need an AI model: a local one that runs on your phone (a download of 0.6 GB or more, on recent phones), or a cloud AI provider with your own API key (Google Gemini, OpenAI, Anthropic Claude, Groq, DeepSeek or OpenRouter). Before the app sends a cloud provider anything, it shows what is sent and asks your permission. Your text then goes straight from your phone to it.
 
 AI can make mistakes. Every card can be checked and edited, and answers to your questions have a "Report this answer" link.
 
 30 languages: Albanian, Bosnian, Bulgarian, Croatian, Czech, Danish, Dutch, English, Esperanto, Finnish, French, German, Greek, Hungarian, Icelandic, Italian, Japanese, Korean, Latin, Norwegian, Polish, Portuguese, Romanian, Russian, Serbian, Slovak, Spanish, Swedish, Turkish and Ukrainian. No Chinese, Arabic or Hindi yet. The built-in translator covers all but Bosnian, Latin and Serbian. The app's own texts are in English.
 ```
 
-**Full description, App Store** (3331 of 4000 characters). No Android-only feature is named, and the second paragraph says up front that a key is needed:
+**Full description, App Store** (3559 of 4000 characters). No Android-only feature is named, and the second paragraph says up front that a key is needed:
 
 ```text
 Polyglot Forge is a flashcard app for the sentences you actually want to say. It brings each card back just before you would forget it.
 
-On iPhone, translation and the AI features need your own API key from an AI provider: Google Gemini, OpenAI, Anthropic Claude, Groq, DeepSeek or OpenRouter. Without a key you can still add cards by typing both sides, and study them.
+On iPhone, translation and the AI features need your own API key from an AI provider: Google Gemini, OpenAI, Anthropic Claude, Groq, DeepSeek or OpenRouter. Without a key you can still learn a first set of ready-made sentences, add cards by typing both sides, and study them.
 
 Every language you learn gets its own page, where your cards sit in topics like Travel, Restaurant or My Family.
 
@@ -138,11 +137,11 @@ One short session a day
 • Say why you are learning the language (a trip, a person, a job) and where you will use it. New sentences are picked for that goal, and your AI provider translates with that place's words.
 • Pick a pace: Steady, Fast or Sprint (3, 10 or 20 new cards a day). After a few days away the session shrinks instead of piling up.
 
-A route from A1 to B1
-• Every language shows the level you are on, how far you are, and the next topic to take.
+A route from A1 to C2
+• See your level, how far you are, and the next topic to take.
 • About 900 starter sentences and words in 37 topics, from greetings to paperwork. One tap adds a topic.
 • Topics about you: answer a few optional questions about your family, home, work and free time, and your AI provider writes sentences about your own life. You look them over and keep what is true.
-• At B1: opinions with reasons, telling a story, complaints, what-ifs.
+• From B1 up: opinions, stories, debates, and later humour and subtext.
 
 Your own sentences
 • Type a sentence in your language. It is translated and filed under a topic.
@@ -155,10 +154,15 @@ Study your way
 • Spaced repetition (FSRS) decides when each card comes back.
 • Leaky words: the cards you keep forgetting, in one short session.
 
+Use it in the Studio
+• Conversation: act out a scene, such as ordering at a café, and see your slips corrected.
+• Journal: write a few lines and have them corrected.
+• Reading: a short story at your level, or a text you paste.
+
 On the back of every card
 • Hear the translation read aloud.
 • Tap a word and your AI provider explains it, with a dict.cc link alongside.
-• Check translation: your AI provider reads the card as a native speaker would and suggests a fix.
+• Check translation: a second look at the card, as a native speaker would read it.
 • Ask about this card: why this form, when would I say this?
 • Rehearse a topic as a one-minute talk.
 
@@ -216,6 +220,16 @@ AI can make mistakes. Every card can be checked and edited, and answers to your 
 • Buttons and labels fit on small phones and with large text.
 ```
 
+**What's new in the release after 5.5.0** (Google Play and GitHub release notes; 404 of 500 characters):
+
+```text
+• Your first session always has sentences: every one of the 30 languages comes with a starter set that works offline.
+• Where a feature needs AI, the app says so and takes you to the setup.
+• The grade buttons are explained the first time you see them.
+• Reminders are asked about after you close the session, not in the middle of it.
+• Ending a conversation asks first, so you don't lose it by accident.
+```
+
 **What's new in 5.5.0** (Google Play and GitHub release notes)
 
 ```text
@@ -271,7 +285,7 @@ Version 3.0 gave every language a route through the levels A1, A2 and B1, showin
 
 ## Screenshots
 
-**Status:** the eight files in `screenshots/android/` were taken on December 5, 2026, in the Nordic look's Polar night (the look the app shows after dark), with the longship icon. They are 1080 × 1920 px, 24-bit PNG without alpha. There are no iPhone screenshots yet.
+**Status:** the eight files in `screenshots/android/` were taken on January 1, 2027, in the default look by day (Snow). They are 1080 × 1920 px, 24-bit PNG without alpha. There are no iPhone screenshots yet.
 
 **How the Android ones are made:** run `python docs/store/make_demo_backup.py --today <the emulator's date> --utc-offset <the emulator's time zone>`, restore the `demo-backup.json` it writes under Settings > Backup on an emulator with a 1080 × 1920 screen (the "pixel" device profile), and turn on the emulator's demo mode for a tidy status bar. The data is made for one day: the streak ends the day before and the session is ready, so make it again on the day the screenshots are taken.
 
@@ -286,7 +300,7 @@ Version 3.0 gave every language a route through the levels A1, A2 and B1, showin
 | `5-flip.png` | Flip mode: a flipped card with its grade buttons |
 | `6-type.png` | Type mode: a missing accent caught as Almost |
 | `7-cards.png` | The cards of a topic about the user (My Family) |
-| `8-recap.png` | This month's recap |
+| `8-studio.png` | Studio: the level and the four ways to practise (conversation, writing, reading, practice sheets) |
 
 **Format rules:**
 
@@ -381,11 +395,11 @@ There is no account and no sign-in. Every screen opens without credentials.
 
 Without any key the app translates on the phone with its built-in translator. The first use of a language downloads about 30 MB. Adding cards, starter topics, the daily session on Today, the study modes Flip, Type and Fill gap, search, the streak, the monthly recap, the widget, and backup, import and export all work this way.
 
-These features need an AI model: topics about you, the B1 topics, practice sheets, word explanations, Check translation, Ask about this card, and talks. They work with a cloud AI provider and the user's own API key. A key for review:
+These features need an AI model: the Studio tab (conversation, journal, reading, practice sheets), topics about you, topics from level B1 up, word explanations, Check translation, Ask about this card, Correct mine, and talks. They work with a cloud AI provider and the user's own API key. A key for review:
 
 <review API key>
 
-To enter it: Settings (third tab) > Translation > pick Gemini > paste the key > Save API key. A dialog shows what is sent to Google and asks for permission. Tap "Allow and save". To take the permission back, remove the key in the same place.
+To enter it: Settings (last tab) > Translation > pick Gemini > paste the key > Save API key. A dialog shows what is sent to Google and asks for permission. Tap "Allow and save". To take the permission back, remove the key in the same place.
 
 The same features also work without a key: Settings > Translation > Local AI downloads a language model (0.6 GB or more) and runs it on the phone.
 ```
@@ -412,7 +426,7 @@ Until `<support e-mail>` is set in the app, both open the public issue tracker i
 | Government app | No |
 | Financial features | My app doesn't provide any financial features |
 | News app | No |
-| Permissions that need a declaration | None. The app requests internet access and notifications. |
+| Permissions that need a declaration | None. The app requests internet access, notifications and, only if the user switches on exact sun times, the approximate location while the app is open. None of these has a declaration form (background location would). |
 
 ## App Store forms
 
@@ -423,18 +437,18 @@ Recommended answers:
 | Question | Answer |
 |---|---|
 | Do you or your third-party partners collect data from this app? | Yes |
-| Data type | User Content > Other User Content |
-| Purpose | App Functionality |
-| Linked to the user's identity | No |
-| Used for tracking | No |
+| Data types | User Content > Other User Content; Contact Info > Name; Health & Fitness > Health |
+| Purpose (all three) | App Functionality |
+| Linked to the user's identity (all three) | No |
+| Used for tracking (all three) | No |
 
 Why not "Data Not Collected": Apple counts data as collected when "you and/or your third-party partners" can access it, and defines partners as vendors "whose code you've added to your app". The app contains no provider code and sends text under the user's own key, so "Data Not Collected" can be argued. But the app now shows a dialog saying that text goes to an AI provider, guideline 5.1.2(i) names third-party AI, and a reviewer who sets that dialog beside a "not collected" label may stop the review to ask. Declaring the data costs nothing and matches what the app says about itself.
 
 Why "not linked": nobody on the developer's side receives the text, and the developer cannot tie it to a person. The provider sees it under the user's own account with that provider. If App Review reads that as linked, change this one answer. The label can be changed without a new build.
 
-Name and Health are not declared separately: they are free text the user chooses to write, which is what Other User Content means. Add Contact Info > Name and Health & Fitness > Health with the same answers only if App Review asks.
+Why Name and Health are listed: the user can enter a name under About you and, for the My Health topic, allergies or medication, and both are sent to the provider they picked. Google's data safety form declares the same two, so the stores agree.
 
-The privacy manifest (`iosApp/iosApp/PrivacyInfo.xcprivacy`) declares the same. If you answer differently in App Store Connect, have the manifest changed to match before the upload.
+The privacy manifest (`iosApp/iosApp/PrivacyInfo.xcprivacy`) declares the same three. If you answer differently in App Store Connect, have the manifest changed to match before the upload.
 
 ### Age rating
 
@@ -449,7 +463,7 @@ The privacy manifest (`iosApp/iosApp/PrivacyInfo.xcprivacy`) declares the same. 
 | Advertising | No |
 | Shared location, Dating and relationships (new on November 16, 2026) | No |
 | Profanity or crude humor, Horror or fear themes | None |
-| Alcohol, tobacco, or drug use or references | Infrequent: the starter sentences teach "beer", "wine" and "No smoking" (checked in `PhraseBank.kt` for 3.5.0). |
+| Alcohol, tobacco, or drug use or references | Infrequent: the starter sentences teach "beer", "wine" and "No smoking" (checked in `PhraseBank.kt`). |
 | Medical or treatment information, Health or wellness topics | None. Sentences about the user's own allergies are language practice, not guidance. |
 | Sexuality or nudity, Violence, Guns or other weapons | None |
 | Gambling, Simulated gambling, Contests, Loot boxes | None / No |
@@ -467,7 +481,7 @@ Already answered in the build: `ITSAppUsesNonExemptEncryption` is `false` in the
 |---|---|
 | Sign-in required | No |
 | Contact name, phone, e-mail | The owner's own. Phone in international format, starting with + and the country code. E-mail: `<support e-mail>`. |
-| Notes | The text below (2136 of 4000 bytes) |
+| Notes | The text below (2275 of 4000 bytes) |
 
 ```text
 Polyglot Forge is a free flashcard app for learning languages. It has no account, no sign-in, no purchases, no subscription and no ads. The app has no server of its own: cards are stored on the iPhone.
@@ -477,10 +491,10 @@ Translation and the AI features use an AI provider that the user picks, with the
 <review API key>
 
 First launch
-Pick the language you speak and the language to learn, for example English and Spanish. With no key yet, Today says that translation needs setting up.
+Pick the language you speak and the language to learn, for example English and Spanish. Today offers a first session of ready-made sentences that needs no key.
 
 How to enter the key
-1. Settings (third tab) > Translation.
+1. Settings (last tab) > Translation.
 2. Pick Gemini.
 3. Paste the key and tap "Save API key".
 4. A dialog shows what is sent to Google and asks for permission. Tap "Allow and save". Nothing is sent to a provider before this.
@@ -488,13 +502,14 @@ How to enter the key
 What to try with the key
 - Today > Add your own: type an English sentence and save it. It is translated and filed under a topic.
 - Today: start the daily session. It reviews due cards and offers new sentences to keep or skip.
-- Languages > open the language: the route through the levels A1, A2 and B1. Add a starter topic.
+- Languages > open the language: the route through the levels from A1 to C2. Add a starter topic.
 - Settings > About you: answer one question, then have that topic written from the language's route.
+- Studio (third tab): Conversation, Writing and Reading. Each answer comes from the chosen provider.
 - While studying a card: tap a word for an explanation. The menu has Check translation and Ask about this card. AI answers have a "Report this answer" link.
 
 Without a key
-- Today > Add your own > Manual: type both sides of a card yourself.
-- Studying (Flip, Type, Fill gap), search, the streak and the monthly recap need no key.
+- Today > Add your own > Type both: type both sides of a card yourself.
+- The first session on Today, studying (Flip, Type, Fill gap), search, the streak and the monthly recap need no key.
 
 Other notes
 - Reminders are local notifications scheduled on the iPhone. There is no push service. The app asks for notification permission after the first finished study session.
@@ -558,6 +573,8 @@ Nothing below can be done from the repository. Each list is in order.
 
 ### App Store
 
+Apple's deadline: from April 2027 uploads must be built with the iOS 27 SDK ([upcoming requirements](https://developer.apple.com/news/upcoming-requirements/)). CI builds with Xcode 26.6 today, which is accepted until then. An upload after that needs a newer image in `ios.yml` and `ios-release.yml`.
+
 1. **Enrol in the Apple Developer Program** as an individual, under your legal name. There is a yearly fee, and approval can take a few days.
 2. **Set up the upload,** all in the browser. The steps are in the repository README under Releases:
    - Register the bundle ID `com.andreaserick.languagecoast` in the Apple Developer portal.
@@ -565,8 +582,8 @@ Nothing below can be done from the repository. Each list is in order.
    - Generate an App Store Connect API key with Admin access and download the `.p8` file. It can be downloaded only once.
    - Add the four repository secrets: `APP_STORE_CONNECT_KEY_BASE64`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APPLE_TEAM_ID`.
 3. **Get a first build into TestFlight** by pushing a version tag. Starting the workflow by hand works too: it uploads the version you type, or the latest tag's. The upload has never run, so expect to repeat this step.
-4. **Run it on a real iPhone.** The iPhone app has only ever run in a simulator. With the review key, walk through every screen and check: typing with the keyboard up (Today, Type, Fill gap, About you), sheets and dialogs, swiping back from the edge, the light theme, read aloud with the silent switch on, a reminder arriving, and one full study session. Also check: the launch screen and the status bar text with the iPhone in light and in dark appearance, in each of the three themes; that no notification question appears at first launch (it comes after the first finished session, and after "Don't Allow" Settings shows a notice whose button opens the iPhone's Settings); and that the app stays in portrait.
+4. **Run it on a real iPhone.** The iPhone app has only ever run in a simulator. With the review key, walk through every screen and check: typing with the keyboard up (Today, Type, Fill gap, About you), sheets and dialogs, swiping back from the edge, the light theme, read aloud with the silent switch on, a reminder arriving, and one full study session. Also check: the launch screen and the status bar text with the iPhone in light and in dark appearance, in each theme; that no notification question appears at first launch (it comes after the first finished session, and after "Don't Allow" Settings shows a notice whose button opens the iPhone's Settings); and that the app stays in portrait.
 5. **Take the iPhone screenshots** in the sizes listed under [Screenshots](#screenshots).
-6. **Keep the privacy manifest and the label the same.** `iosApp/iosApp/PrivacyInfo.xcprivacy` already declares Other User Content, not linked to you, not used for tracking, for app functionality. If you answer differently in App Store Connect, have the manifest changed to match before the upload.
+6. **Keep the privacy manifest and the label the same.** `iosApp/iosApp/PrivacyInfo.xcprivacy` already declares Other User Content, Name and Health, not linked to you, not used for tracking, for app functionality. If you answer differently in App Store Connect, have the manifest changed to match before the upload.
 7. **Fill in App Store Connect** from this file: listing text, App Privacy, age rating, trader status, price and availability, content rights, and the App Review information with the review key in the notes.
 8. **Submit for review.** Answer questions in App Store Connect; most need no new build. Revoke the review key after approval.

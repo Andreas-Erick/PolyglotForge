@@ -60,16 +60,19 @@ class IosReminderScheduler(
     private suspend fun queueWeek(keepToday: Boolean) {
         val reminder = settings.reminderSettings.first()
         val now = clock.now().toLocalDateTime(timeZone)
-        // A surprise time already queued for later today stays: drawing again on every return to the app
-        // would move it, and from 18:00 on would drop it.
-        val kept = if (keepToday && reminder.time == null) pendingLaterToday(now) else null
+        // Read before the queue is emptied: a surprise time already queued for today stays (see firstSurpriseTime).
+        val queued = if (keepToday && reminder.time == null) pendingTimes() else emptyList()
         center.removePendingNotificationRequestsWithIdentifiers(IDENTIFIERS)
         if (!reminder.enabled) return
         if (notificationPermission() != NotificationPermission.Allowed) return
 
         // One reminder per day of the coming week. Today's is left out once today's session is done.
         val studiedToday = settings.lastStudyDate.first() == now.date
-        var next = kept?.takeUnless { studiedToday } ?: nextReminderTime(reminder.time, now, allowToday = !studiedToday)
+        var next = if (reminder.time == null) {
+            firstSurpriseTime(queued, now, studiedToday)
+        } else {
+            nextReminderTime(reminder.time, now, allowToday = !studiedToday)
+        }
         IDENTIFIERS.forEach { id ->
             // Worded by its day, so a day keeps its text when the week is queued again and the next day differs.
             add(id, next.toComponents(), scheduledReminderMessage(next.date.dayOfYear))
@@ -77,10 +80,10 @@ class IosReminderScheduler(
         }
     }
 
-    /** The time of the reminder still queued for later today, or null if there is none. */
-    private suspend fun pendingLaterToday(now: LocalDateTime): LocalDateTime? = suspendCoroutine<LocalDateTime?> { continuation ->
+    /** The times of the reminders still queued; one that has come is no longer among them. */
+    private suspend fun pendingTimes(): List<LocalDateTime> = suspendCoroutine<List<LocalDateTime>> { continuation ->
         center.getPendingNotificationRequestsWithCompletionHandler { requests ->
-            val time = requests.orEmpty().firstNotNullOfOrNull { request ->
+            val times = requests.orEmpty().mapNotNull { request ->
                 val components = ((request as? UNNotificationRequest)
                     ?.takeIf { it.identifier in IDENTIFIERS }
                     ?.trigger as? UNCalendarNotificationTrigger)?.dateComponents
@@ -89,9 +92,9 @@ class IosReminderScheduler(
                     components?.let {
                         LocalDateTime(it.year.toInt(), it.month.toInt(), it.day.toInt(), it.hour.toInt(), it.minute.toInt())
                     }
-                }.getOrNull()?.takeIf { it.date == now.date && it > now }
+                }.getOrNull()
             }
-            continuation.resume(time)
+            continuation.resume(times)
         }
     }
 

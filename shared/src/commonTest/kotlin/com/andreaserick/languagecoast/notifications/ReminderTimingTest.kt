@@ -30,4 +30,20 @@ class ReminderTimingTest {
             }
         }
     }
+
+    @Test
+    fun aSurpriseReminderComesOnlyOnceADay() {
+        val noon = LocalDateTime(2026, 10, 9, 12, 0)
+        val laterToday = LocalDateTime(2026, 10, 9, 15, 30)
+        val tomorrow = LocalDateTime(2026, 10, 10, 11, 0)
+        repeat(50) { seed ->
+            // Nothing queued yet: today is still possible.
+            assertEquals(noon.date, firstSurpriseTime(emptyList(), noon, studiedToday = false, Random(seed)).date)
+            // Today's is still to come: it stays as it is.
+            assertEquals(laterToday, firstSurpriseTime(listOf(laterToday, tomorrow), noon, studiedToday = false, Random(seed)))
+            // Today's has come, or today's session is done: the next one is tomorrow.
+            assertEquals(tomorrow.date, firstSurpriseTime(listOf(tomorrow), noon, studiedToday = false, Random(seed)).date)
+            assertEquals(tomorrow.date, firstSurpriseTime(listOf(laterToday, tomorrow), noon, studiedToday = true, Random(seed)).date)
+        }
+    }
 }

@@ -39,3 +39,19 @@ fun nextReminderTime(time: LocalTime?, now: LocalDateTime, allowToday: Boolean, 
         LocalDateTime(tomorrow, LocalTime(random.nextInt(RANDOM_WINDOW_START_HOUR, RANDOM_WINDOW_END_HOUR + 1), random.nextInt(60)))
     }
 }
+
+/**
+ * When the first surprise reminder is due as the coming days are queued again, with [queued] the times still
+ * waiting. One waiting for later today stays. If others wait but none for today, today's has already come, so
+ * the next one is tomorrow: drawing again would remind twice in one day.
+ */
+fun firstSurpriseTime(
+    queued: List<LocalDateTime>,
+    now: LocalDateTime,
+    studiedToday: Boolean,
+    random: Random = Random.Default
+): LocalDateTime {
+    val laterToday = queued.firstOrNull { it.date == now.date && it > now }
+    if (laterToday != null && !studiedToday) return laterToday
+    return nextReminderTime(null, now, allowToday = !studiedToday && queued.isEmpty(), random)
+}
