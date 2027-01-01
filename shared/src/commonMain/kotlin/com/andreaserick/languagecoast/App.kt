@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import com.andreaserick.languagecoast.ui.components.LocalOpenTranslationSettings
 import com.andreaserick.languagecoast.ui.components.LocalWidthClass
 import com.andreaserick.languagecoast.ui.components.ReadingWidth
 import com.andreaserick.languagecoast.ui.components.WideWidth
@@ -278,9 +281,14 @@ private object NoHaptics : HapticFeedback {
     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {}
 }
 
-/** The whole app: bottom navigation and the screens, in the app's theme. Each platform shows it in its own window. */
+/**
+ * The whole app: bottom navigation and the screens, in the app's theme. Each platform shows it in its own window.
+ *
+ * @param onStudySession Told when a study session, its end screens included, opens and closes, so that a platform
+ *     can keep a question of its own (may the app send notifications?) until the user is done with it.
+ */
 @Composable
-fun LanguageCoastApp() {
+fun LanguageCoastApp(onStudySession: (isOpen: Boolean) -> Unit = {}) {
     val settings = koinInject<SettingsRepository>()
     val themeMode by settings.themeMode.collectAsState(initial = SettingsDefaults.THEME_MODE)
     val sunUsesLocation by settings.sunUsesLocation.collectAsState(initial = false)
@@ -293,7 +301,7 @@ fun LanguageCoastApp() {
         // The interface is English only, so it is laid out left to right on every phone. Without this, a phone
         // set to Arabic or Hebrew mirrors the screens and puts the words of a card in reverse order.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            AppContent()
+            AppContent(onStudySession)
         }
     }
 }
@@ -311,7 +319,7 @@ private fun KeepScreenOnWhileWriting() {
 }
 
 @Composable
-private fun AppContent() {
+private fun AppContent(onStudySession: (isOpen: Boolean) -> Unit) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val rootScope = rememberCoroutineScope()
@@ -326,8 +334,20 @@ private fun AppContent() {
     val reducedMotion = LocalReducedMotion.current
     val fadeMillis = if (reducedMotion) REDUCED_TRANSITION_MILLIS else TRANSITION_MILLIS
 
+    // Opened like its tab, so the tab it was opened from leads back; a screen pushed on top of Today would stay Today's.
+    val openSettings: (focus: String) -> Unit = remember(navController) {
+        { focus ->
+            navController.navigate(SettingsScreenRoute(focus)) {
+                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                launchSingleTop = true
+            }
+        }
+    }
+    val openTranslationSettings: () -> Unit = remember(openSettings) { { openSettings(SETTINGS_FOCUS_TRANSLATION) } }
+
     CompositionLocalProvider(
         LocalUndoMessenger provides undoMessenger,
+        LocalOpenTranslationSettings provides openTranslationSettings,
         LocalFeedback provides feedback,
         LocalHapticsEnabled provides hapticsEnabled,
         // Silences the buzzes of the screens. Sheets and dialogs get the phone's haptics again, so controls there read LocalHapticsEnabled.
@@ -344,6 +364,8 @@ private fun AppContent() {
             val backStack by navController.currentBackStack.collectAsState()
             // A study session is a focus mode, so it gets the whole screen.
             val inStudySession = backStack.lastOrNull()?.destination?.hasRoute<StudyScreenRoute>() == true
+            val currentOnStudySession by rememberUpdatedState(onStudySession)
+            LaunchedEffect(inStudySession) { currentOnStudySession(inStudySession) }
             // A screen on top of a study session belongs to the tab the session was opened from
             // (Languages or Today's session button), so select the tab of the newest screen that has one.
             val tabDestination = backStack.lastOrNull { entry ->
@@ -485,13 +507,7 @@ private fun AppContent() {
                                 onReviewCoast = { id, name -> navController.navigate(StudyScreenRoute.coast(id, name)) },
                                 onReviewAll = { navController.navigate(StudyScreenRoute.Today) },
                                 onAboutYou = { navController.navigate(AboutYouScreenRoute()) },
-                                // Opened like its tab, so the Today tab leads back here; a screen pushed on top of Today would stay Today's.
-                                onOpenSettings = { focus ->
-                                    navController.navigate(SettingsScreenRoute(focus)) {
-                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                        launchSingleTop = true
-                                    }
-                                },
+                                onOpenSettings = openSettings,
                                 onSearch = { navController.navigate(SearchScreenRoute) }
                             )
                         }
@@ -549,12 +565,7 @@ private fun AppContent() {
                                         }
                                     )
                                 },
-                                onOpenSettings = {
-                                    navController.navigate(SettingsScreenRoute(SETTINGS_FOCUS_TRANSLATION)) {
-                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                        launchSingleTop = true
-                                    }
-                                },
+                                onOpenSettings = openTranslationSettings,
                                 onAddLanguage = {
                                     navController.navigate(CreateScreenRoute) {
                                         popUpTo(navController.graph.startDestinationId) { saveState = true }

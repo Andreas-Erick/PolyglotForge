@@ -219,6 +219,17 @@ class StudioViewModelsTest {
     }
 
     @Test
+    fun leavingOnlyLosesSomethingOnceTheLearnerHasSpoken() = runTest {
+        val viewModel = conversation(GatedTranslator { Completion(GREETING) })
+        viewModel.start(SCENARIOS.first())
+        assertFalse(viewModel.uiState.hasLearnerSpoken)
+        viewModel.send("Hallo!")
+        assertTrue(viewModel.uiState.hasLearnerSpoken)
+        viewModel.leaveScene()
+        assertFalse(viewModel.uiState.hasLearnerSpoken)
+    }
+
+    @Test
     fun aFailedGreetingIsAskedForAgain() = runTest {
         val translator = GatedTranslator { Completion.failure("Busy.") }
         val viewModel = conversation(translator)

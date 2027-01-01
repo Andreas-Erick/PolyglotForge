@@ -45,6 +45,7 @@ import com.andreaserick.languagecoast.data.providerAwaitingPermission
 import com.andreaserick.languagecoast.data.splitSentences
 import com.andreaserick.languagecoast.data.suggestIsland
 import com.andreaserick.languagecoast.data.topicRules
+import com.andreaserick.languagecoast.data.untranslatableOnPhone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -82,6 +83,9 @@ const val LOCAL_FAILURES_BEFORE_FALLBACK = 2
 private const val TAG = "CreateViewModel"
 
 /** Shown when saving failed for a reason the user can do nothing about; the detail goes to the log. */
+/** What "Correct mine" says with on-device translation, which only translates. */
+internal const val CORRECTING_NEEDS_AI = "Correcting needs an AI service such as Gemini. Set one up, or use Translate."
+
 private const val SAVE_FAILED = "Something went wrong. Try again."
 
 /** Words shorter than this (articles, prepositions) say nothing about which island a sentence belongs on. */
@@ -184,8 +188,13 @@ data class CreateUiState(
     val level: RouteLevel? = null,
     /** Whether to invite the user to tell the app about themselves: they haven't yet, and haven't waved it away. */
     val showAboutYouInvite: Boolean = false,
-    /** Whether the provider picked in Settings can translate right now: it has its key, and the user's permission. */
+    /**
+     * Whether the provider picked in Settings can translate right now: it has its key and the user's permission,
+     * and it knows the selected coast's language and the user's.
+     */
     val engineReady: Boolean = true,
+    /** The language the phone's own translator doesn't know, while it is the provider picked; null otherwise. */
+    val untranslatable: String? = null,
     /** The picked cloud provider while it has a key but may not be sent text yet; null otherwise. */
     val awaitingPermission: TranslationProvider? = null,
     /** Why new sentences for the selected coast couldn't be prepared, when the last attempt failed. */
@@ -204,7 +213,7 @@ data class CreateUiState(
 
     /**
      * The "Getting started" card's steps, or null when it isn't shown: hidden by the user, or every step done.
-     * Where translation works from the start (on-device translation) its step is simply ticked already, so
+     * Where translation works from the start (on-device translation, in a language it knows) its step is ticked already, so
      * the card opens at "1 of 3" and the first step shows that something is already done.
      */
     val gettingStarted: GettingStarted? get() {
@@ -360,12 +369,17 @@ class CreateViewModel(
                 .collect { coastId -> if (coastId != null) pool.requestTopUp(coastId) }
         }
         viewModelScope.launch {
-            settings.engineReady().collect { ready ->
+            combine(
+                settings.engineReady(), settings.translationProvider, settings.nativeLanguage, selectedCoastLanguage()
+            ) { setUp, provider, nativeLanguage, coastLanguage ->
+                setUp to untranslatableOnPhone(provider, *listOfNotNull(coastLanguage, nativeLanguage).toTypedArray())
+            }.distinctUntilChanged().collect { (setUp, untranslatable) ->
+                val ready = setUp && untranslatable == null
                 // With no provider that can translate, the form starts on typing both sides, until the user picks a mode.
                 // A translation typed by hand keeps it there too: switching would hide it and save the AI's instead.
                 val keep = modePicked || uiState.targetSentence.isNotBlank()
                 val mode = if (keep) uiState.inputMode else if (ready) InputMode.Translate else InputMode.Manual
-                uiState = uiState.copy(engineReady = ready, inputMode = mode)
+                uiState = uiState.copy(engineReady = ready, untranslatable = untranslatable, inputMode = mode)
             }
         }
         viewModelScope.launch { settings.providerAwaitingPermission().collect { uiState = uiState.copy(awaitingPermission = it) } }
@@ -439,6 +453,12 @@ class CreateViewModel(
             (coasts.firstOrNull { it.coastId == activeCoastId } ?: coasts.firstOrNull())?.coastId
         }.distinctUntilChanged()
 
+    /** The language of the coast new cards go to. */
+    private fun selectedCoastLanguage(): Flow<String?> =
+        combine(flashcards.observeCoasts(), settings.activeCoastId) { coasts, activeCoastId ->
+            (coasts.firstOrNull { it.coastId == activeCoastId } ?: coasts.firstOrNull())?.language
+        }.distinctUntilChanged()
+
     /** How many prepared sentences the selected coast has waiting. */
     private fun readySuggestions(): Flow<Int> =
         selectedCoastId()
@@ -508,7 +528,9 @@ class CreateViewModel(
             try {
                 val coastId = flashcards.addCoast(language)
                 settings.setActiveCoastId(coastId)
-                uiState = uiState.copy(goalPrompt = flashcards.observeCoast(coastId).first())
+                // Read before the state is copied: what reaches the state while this waits would be overwritten.
+                val added = flashcards.observeCoast(coastId).first()
+                uiState = uiState.copy(goalPrompt = added)
             } finally {
                 isAddingCoast = false
             }
@@ -527,7 +549,7 @@ class CreateViewModel(
 
     /**
      * Stores why the user learns [coast]'s language and where they will use it (blank clears either). A
-     * change throws away the sentences prepared for the old goal and has new ones made.
+     * change throws away the sentences prepared for the old goal and has new ones made (see [SuggestionPool.startOver]).
      */
     fun setGoal(coast: Coast, goal: String, region: String = coast.region.orEmpty()) {
         uiState = uiState.copy(goalPrompt = null)
@@ -536,9 +558,7 @@ class CreateViewModel(
         if (trimmed == coast.goal && trimmedRegion == coast.region) return
         viewModelScope.launch {
             flashcards.setCoastGoal(coast.coastId, trimmed, trimmedRegion)
-            flashcards.clearPendingSuggestions(coast.coastId)
-            pool.forgetFailure(coast.coastId)
-            pool.requestTopUp(coast.coastId)
+            pool.startOver(coast.coastId)
         }
     }
 
@@ -833,7 +853,7 @@ class CreateViewModel(
         if (state.isSameLanguage) return SaveResult.Error(sameLanguageMessage(coast.language))
 
         if (state.inputMode == InputMode.Manual) {
-            if (state.targetSentence.isBlank()) return SaveResult.Error("Type the ${coast.language} translation as well. In Manual you write both sides.")
+            if (state.targetSentence.isBlank()) return SaveResult.Error("Type the ${coast.language} translation as well. With Type both, you fill in both sides.")
             val category = state.category.trim().ifBlank { DEFAULT_MANUAL_CATEGORY }
             val added = flashcards.addFlashcard(coast.coastId, typed, state.targetSentence.trim(), category)
             return saved(added, coast.coastId, category, manual = true)
@@ -845,7 +865,7 @@ class CreateViewModel(
         }
         val writtenInTarget = state.inputMode == InputMode.WriteInTarget
         if (writtenInTarget && engine == TranslationEngine.OnDevice) {
-            return SaveResult.Error("On-device translation can't correct what you write. Pick an AI provider in Settings, or let the AI translate.")
+            return SaveResult.Error(CORRECTING_NEEDS_AI)
         }
 
         val translation = translator.translateAndCategorize(

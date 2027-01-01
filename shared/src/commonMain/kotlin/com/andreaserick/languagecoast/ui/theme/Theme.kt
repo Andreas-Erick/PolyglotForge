@@ -81,8 +81,8 @@ val ThemeMode.nordicLabel: String?
     get() = when (this) {
         ThemeMode.Sun -> "Follow the sun"
         ThemeMode.System -> "Like the phone"
-        ThemeMode.Light -> "Snow"
-        ThemeMode.Dark -> "Polar night"
+        ThemeMode.Light -> "Snow (light)"
+        ThemeMode.Dark -> "Polar night (dark)"
         ThemeMode.Classic -> null
     }
 

@@ -43,6 +43,8 @@ import com.andreaserick.languagecoast.data.engineReady
 import com.andreaserick.languagecoast.data.parseTalk
 import com.andreaserick.languagecoast.data.providerAwaitingPermission
 import com.andreaserick.languagecoast.data.routeFor
+import com.andreaserick.languagecoast.data.untranslatableMessage
+import com.andreaserick.languagecoast.data.untranslatableOnPhone
 import com.andreaserick.languagecoast.speech.Speaker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -300,7 +302,8 @@ class CoastViewModel(
                 islandFacts = (PersonalIslands.ALL + PersonalIslands.WRITTEN).associate { it.id to it.facts(about.profile, about.answers) },
                 pace = pace,
                 talk = activity.talk,
-                engineProblem = problem,
+                engineProblem = problem
+                    ?: coast?.let { untranslatableOnPhone(provider, it.language, about.nativeLanguage) }?.let(::untranslatableMessage),
                 isBusyAnywhere = activity.import?.isFinished == false || activity.build?.isFinished == false
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CoastUiState(coastId = coastId, coastName = coastName))

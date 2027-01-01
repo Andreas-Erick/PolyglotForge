@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.app.ActivityCompat
@@ -37,7 +38,7 @@ import com.andreaserick.languagecoast.ui.theme.nordicPaletteAt
 import com.andreaserick.languagecoast.ui.theme.paletteAt
 import com.andreaserick.languagecoast.data.SunLocation
 import com.andreaserick.languagecoast.widget.StudyWidgetProvider
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.toKotlinLocalDate
@@ -119,6 +120,7 @@ class MainActivity : ComponentActivity() {
             // Notifications are asked for once, when a session has just been finished for the first time on this
             // phone: by then it is clear what a reminder would be for. Never at the start, and never again after
             // an answer; Settings asks when the reminder is switched on there.
+            val studyOpen = remember { MutableStateFlow(false) }
             LaunchedEffect(Unit) {
                 val canAsk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { mayAskForNotifications() }
                 if (!canAsk) return@LaunchedEffect
@@ -128,8 +130,8 @@ class MainActivity : ComponentActivity() {
                     val today = java.time.LocalDate.now().toKotlinLocalDate()
                     today in days && today !in before
                 }
-                // The end of the session is seen first.
-                delay(ASK_DELAY_MILLIS)
+                // The end of the session (a new rank, the bonus round) is the user's until they close it.
+                awaitStudyClosed(studyOpen)
                 // The reminder is the only notification: with it switched off there is nothing to ask for.
                 val stillCanAsk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { mayAskForNotifications() }
                 if (stillCanAsk && settings.reminderSettings.first().enabled) {
@@ -138,7 +140,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LanguageCoastApp()
+            LanguageCoastApp(onStudySession = { studyOpen.value = it })
         }
     }
 
@@ -201,9 +203,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** The theme is stored locally and read within a few frames; after this long the app shows regardless. */
         private const val THEME_WAIT_MILLIS = 1_000L
-
-        /** How long the end of a session is left alone before the system asks about notifications. */
-        private const val ASK_DELAY_MILLIS = 1_500L
 
         /** The theme whose splash was last seen to in this run of the app, so a rotation doesn't look again. */
         private var splashThemeMode: String? = null

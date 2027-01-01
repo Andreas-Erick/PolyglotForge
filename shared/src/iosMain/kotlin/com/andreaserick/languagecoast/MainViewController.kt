@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.window.ComposeUIViewController
@@ -21,7 +22,8 @@ import com.andreaserick.languagecoast.notifications.ReminderScheduler
 import com.andreaserick.languagecoast.notifications.notificationPermission
 import com.andreaserick.languagecoast.notifications.requestNotificationPermission
 import com.andreaserick.languagecoast.ui.theme.ThemeMode
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -72,30 +74,33 @@ private fun IosAppRoot() {
         onPauseOrDispose { IosSettingsSnapshot.save(settings) }
     }
 
+    val studyOpen = remember { MutableStateFlow(false) }
     // A finished session is the moment a reminder makes sense to the user, so iOS's question about
-    // notifications comes then and never at app start. It also takes today's reminder out of the queue.
+    // notifications comes then (once its end screens are closed) and never at app start. It also takes today's reminder out of the queue.
     LaunchedEffect(Unit) {
         settings.lastStudyDate.distinctUntilChanged().drop(1).collect {
-            queueReminders(reminderScheduler, settings, mayAsk = true)
+            queueReminders(reminderScheduler, settings, mayAsk = true, studyOpen = studyOpen)
         }
     }
 
-    LanguageCoastApp()
+    LanguageCoastApp(onStudySession = { studyOpen.value = it })
 }
-
-/** How long the end of a session is left alone before iOS asks about notifications; the same as on Android. */
-private const val ASK_DELAY_MILLIS = 1_500L
 
 /**
  * Queues the coming week of reminders, if notifications are allowed. With [mayAsk], iOS's question about
  * notifications is shown first when the user has never answered it and reminders are switched on; iOS shows
  * it only once. A failure costs the reminders, never the app.
  */
-private suspend fun queueReminders(scheduler: ReminderScheduler, settings: SettingsRepository, mayAsk: Boolean) {
+private suspend fun queueReminders(
+    scheduler: ReminderScheduler,
+    settings: SettingsRepository,
+    mayAsk: Boolean,
+    studyOpen: StateFlow<Boolean> = MutableStateFlow(false)
+) {
     try {
         if (mayAsk && settings.reminderSettings.first().enabled && notificationPermission() == NotificationPermission.NotAsked) {
-            // The end of the session is seen first.
-            delay(ASK_DELAY_MILLIS)
+            // The end of the session is the user's until they close it.
+            awaitStudyClosed(studyOpen)
             requestNotificationPermission()
         }
         scheduler.ensureScheduled()

@@ -54,6 +54,20 @@ class PersonalIslandBuilderTest {
     private fun orders(vararg islandIds: String) = islandIds.map { IslandOrder(it) }
 
     @Test
+    fun aLanguageThePhoneCannotTranslateSaysSoBeforeATopicIsAdded() = runTest {
+        settings.translationProvider.value = TranslationProvider.OnDevice
+        flashcards.seedCoast(coastId = 7, language = "Serbian")
+        flashcards.seedCoast(coastId = 8, language = "Italian")
+        val serbian = coastViewModel(7)
+        val italian = coastViewModel(8)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { serbian.uiState.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { italian.uiState.collect {} }
+
+        assertEquals(untranslatableMessage("Serbian"), serbian.uiState.value.engineProblem)
+        assertNull(italian.uiState.value.engineProblem)
+    }
+
+    @Test
     fun anIslandIsWrittenFromTheAnswersAndRemembered() = runTest {
         flashcards.coasts.value = listOf(Coast(coastId = 1, language = "Spanish", region = "Mexico", goal = "Moving to Oaxaca"))
         settings.profile.value = Profile(name = "Anna", job = "nurse")

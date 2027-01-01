@@ -146,8 +146,8 @@ class FakeFlashcardRepository : FlashcardRepository {
         suggestions.update { all -> all.filterNot { it.suggestionId == suggestionId } }
     }
 
-    override suspend fun clearPendingSuggestions(coastId: Int) {
-        suggestions.update { all -> all.filterNot { it.coastId == coastId && !it.skipped } }
+    override suspend fun clearPendingSuggestions(coastId: Int, keep: List<String>) {
+        suggestions.update { all -> all.filterNot { it.coastId == coastId && !it.skipped && it.nativeText !in keep } }
     }
 
     override fun observeIslands(coastId: Int): Flow<List<LanguageIsland>> =

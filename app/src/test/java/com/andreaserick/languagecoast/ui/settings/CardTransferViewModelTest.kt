@@ -220,7 +220,7 @@ class CardTransferViewModelTest {
         viewModel.messageShown()
         viewModel.onImportFileRead("SQLite format 3\u0000,a\nb,c\n")
         assertNull(viewModel.preview)
-        assertTrue("isn't plain text" in viewModel.uiState.value.message.orEmpty())
+        assertTrue("can't be read as a list of cards" in viewModel.uiState.value.message.orEmpty())
     }
 
     @Test

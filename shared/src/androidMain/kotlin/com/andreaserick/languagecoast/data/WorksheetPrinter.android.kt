@@ -321,7 +321,7 @@ private class SheetLayout(private val sheet: Worksheet, private val paper: Paper
         // A model that leaves out a line's number leaves that answer without its card.
         val check = if (sheet.sentences.all { it.card != null }) "check your card, shown under each answer." else "check your cards."
         val noteText = if (sheet.isCustom) {
-            "Written by ${sheet.providerLabel} from your brief, with words from your $cards in ${sheet.coastName}, on $topics. " +
+            "Written by ${sheet.providerLabel} from what you typed, with words from your $cards in ${sheet.coastName}, on $topics. " +
                 "Another answer can be right too, and AI can make mistakes: when in doubt, check a grammar book or a dictionary."
         } else {
             "Written by ${sheet.providerLabel} from your $cards in ${sheet.coastName}, on $topics. " +

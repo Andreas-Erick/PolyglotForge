@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.BookmarkAdded
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -70,6 +71,7 @@ import com.andreaserick.languagecoast.ui.components.coastChipColors
 import com.andreaserick.languagecoast.ui.components.inLanguage
 import com.andreaserick.languagecoast.ui.theme.AccentTint
 import com.andreaserick.languagecoast.ui.theme.CardEdge
+import com.andreaserick.languagecoast.ui.theme.CoralText
 import com.andreaserick.languagecoast.ui.theme.Seafoam
 import com.andreaserick.languagecoast.ui.theme.SunlitText
 import com.andreaserick.languagecoast.ui.theme.SurfaceCard
@@ -95,8 +97,29 @@ fun ConversationScreen(onNavigateBack: () -> Unit, viewModel: ConversationViewMo
     if (scenario == null) {
         ScenePicker(uiState, subtitle, onNavigateBack, viewModel)
     } else {
-        PlatformBackHandler { viewModel.leaveScene() }
-        Chat(uiState, "${scenario.emoji} ${scenario.title}", subtitle, viewModel)
+        var confirmLeave by rememberSaveable { mutableStateOf(false) }
+        // Before the learner has said anything there is nothing to lose.
+        val leave: () -> Unit = { if (uiState.hasLearnerSpoken) confirmLeave = true else viewModel.leaveScene() }
+        PlatformBackHandler(onBack = leave)
+        if (confirmLeave) {
+            AlertDialog(
+                onDismissRequest = { confirmLeave = false },
+                title = { Text("End this conversation?") },
+                text = { Text("It isn't saved. Cards you saved from it stay.", color = TextSecondary) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmLeave = false
+                        viewModel.leaveScene()
+                    }) { Text("End", color = CoralText, style = MaterialTheme.typography.labelMedium) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmLeave = false }) {
+                        Text("Keep talking", color = TextPrimary, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            )
+        }
+        Chat(uiState, "${scenario.emoji} ${scenario.title}", subtitle, viewModel, onLeave = leave)
     }
 }
 
@@ -179,7 +202,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun Chat(uiState: ConversationUiState, title: String, subtitle: String, viewModel: ConversationViewModel) {
+private fun Chat(uiState: ConversationUiState, title: String, subtitle: String, viewModel: ConversationViewModel, onLeave: () -> Unit) {
     val setup = uiState.setup ?: return
     val undo = LocalUndoMessenger.current
     var message by rememberSaveable { mutableStateOf("") }
@@ -191,7 +214,7 @@ private fun Chat(uiState: ConversationUiState, title: String, subtitle: String, 
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        ScreenHeader(title = title, subtitle = subtitle, onBack = { viewModel.leaveScene() })
+        ScreenHeader(title = title, subtitle = subtitle, onBack = onLeave)
         LazyColumn(
             state = listState,
             verticalArrangement = Arrangement.spacedBy(10.dp),

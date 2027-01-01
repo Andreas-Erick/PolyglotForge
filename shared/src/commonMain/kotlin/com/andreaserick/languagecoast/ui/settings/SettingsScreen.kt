@@ -245,8 +245,8 @@ fun SettingsScreen(onAboutYou: () -> Unit, focus: String? = null, viewModel: Set
 
                 SettingsCard(title = "Look & feel", icon = Icons.Default.Palette) {
                     ToggleRow(
-                        title = "Legacy design",
-                        subtitle = "The original look: the coast colours, the Nunito font and a choice of themes. Switch back any time.",
+                        title = "Original look",
+                        subtitle = "The app's first design: coast colours, rounder letters and more themes. Switch back any time.",
                         checked = uiState.legacyDesign,
                         onCheckedChange = viewModel::setLegacyDesign
                     )

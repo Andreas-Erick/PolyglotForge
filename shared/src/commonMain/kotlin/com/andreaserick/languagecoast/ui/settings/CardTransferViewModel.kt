@@ -121,7 +121,7 @@ class CardTransferViewModel(
     fun acceptsImportText(text: String): Boolean {
         val refusal = when (importFileKind(text)) {
             ImportFileKind.Archive -> "That is a zip file, not a card file. Pick a CSV or tab-separated file, or an Anki package (.apkg)."
-            ImportFileKind.Binary -> "That file isn't plain text. Pick a CSV or tab-separated file saved as UTF-8."
+            ImportFileKind.Binary -> "That file can't be read as a list of cards. Save it from your spreadsheet as CSV, then try again."
             ImportFileKind.Text -> return true
         }
         showMessage(refusal)

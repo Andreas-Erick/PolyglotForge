@@ -23,7 +23,9 @@ import com.andreaserick.languagecoast.data.PlacedCard
 import com.andreaserick.languagecoast.data.Rank
 import com.andreaserick.languagecoast.data.SettingsDefaults
 import com.andreaserick.languagecoast.data.SettingsRepository
+import com.andreaserick.languagecoast.data.StarterBundle
 import com.andreaserick.languagecoast.data.SuggestedSentence
+import com.andreaserick.languagecoast.data.TranslationProvider
 import com.andreaserick.languagecoast.data.Translator
 import com.andreaserick.languagecoast.data.buildAlternativeCheckPrompt
 import com.andreaserick.languagecoast.data.buildCardCheckPrompt
@@ -34,6 +36,7 @@ import com.andreaserick.languagecoast.data.clozeOf
 import com.andreaserick.languagecoast.data.Pace
 import com.andreaserick.languagecoast.data.DailyContext
 import com.andreaserick.languagecoast.data.StudyScope
+import com.andreaserick.languagecoast.data.engineReady
 import com.andreaserick.languagecoast.data.practiceAllOrder
 import com.andreaserick.languagecoast.data.startSession
 import com.andreaserick.languagecoast.data.isSameSentence
@@ -81,10 +84,12 @@ data class WordExplanation(
     val providerLabel: String,
     val text: String? = null,
     val error: String? = null,
+    /** Why no word can be explained (no AI service set up, or one that only translates); null when one can. */
+    val unavailable: String? = null,
     /** The language the word and its sentence are in. */
     val targetLanguage: String = ""
 ) {
-    val isLoading: Boolean get() = text == null && error == null
+    val isLoading: Boolean get() = text == null && error == null && unavailable == null
 }
 
 /** A check of a card's translation, asked from the AI provider; see [CardVerdict]. */
@@ -97,6 +102,8 @@ data class CardCheck(
     /** The translation read back word for word into the user's language, for them to compare; null until (or unless) the provider gives one. */
     val readsAs: String? = null,
     val error: String? = null,
+    /** Why no card can be checked (no AI service set up, or one that only translates); null when one can. */
+    val unavailable: String? = null,
     /** The language the card's translation is in, which another translation is asked for in. */
     val targetLanguage: String = "",
     /** Whether the provider can be asked about another translation: it is set up and is a language model. */
@@ -104,7 +111,7 @@ data class CardCheck(
     /** The user's own translation they asked about ("is this correct as well?"), if they did. */
     val alternative: AlternativeCheck? = null
 ) {
-    val isLoading: Boolean get() = verdict == null && error == null
+    val isLoading: Boolean get() = verdict == null && error == null && unavailable == null
 }
 
 /**
@@ -221,7 +228,9 @@ data class StudyUiState(
     /** The pace picked in Settings, for the pace sheet on the first session's end screen. */
     val pace: Pace = Pace.Steady,
     /** Cards on the session's coast that were never studied, which the pace sheet says how long take. */
-    val newWaiting: Int = 0
+    val newWaiting: Int = 0,
+    /** Whether an AI service is set up that can explain a word; without one a tapped word only leads to the dictionary. */
+    val canExplain: Boolean = false
 ) {
     val currentPlaced: PlacedCard? get() = sessionCards.getOrNull(currentIndex)
     val currentCard: Flashcard? get() = currentPlaced?.card
@@ -395,14 +404,19 @@ class StudyViewModel(
     private val poolSize: Flow<Int> =
         if (scope == StudyScope.Daily) flashcards.observeSuggestions(coastId).map { it.size }.distinctUntilChanged() else flowOf(0)
 
+    /** Whether the provider picked in Settings can be asked about words: it is set up, and does more than translate. */
+    private val canExplain: Flow<Boolean> =
+        combine(settings.translationProvider, settings.engineReady()) { provider, ready -> ready && provider != TranslationProvider.OnDevice }
+            .distinctUntilChanged()
+
     /** What the screen shows besides the session and its sheets that comes from elsewhere. */
-    private data class Surroundings(val spoken: Set<String>, val islands: List<LanguageIsland>, val poolSize: Int, val pace: Pace)
+    private data class Surroundings(val spoken: Set<String>, val islands: List<LanguageIsland>, val poolSize: Int, val pace: Pace, val canExplain: Boolean)
 
     val uiState: StateFlow<StudyUiState> = combine(
         combine(session, explanation, cardCheck, cardQuestions) { s, e, c, q -> s to Sheets(e, c, q) },
         settings.nativeLanguage,
-        combine(spokenLanguages, flashcards.observeAllIslands(), poolSize, settings.pace) { spoken, islands, pool, pace ->
-            Surroundings(spoken, islands, pool, pace)
+        combine(spokenLanguages, flashcards.observeAllIslands(), poolSize, settings.pace, canExplain) { spoken, islands, pool, pace, canExplain ->
+            Surroundings(spoken, islands, pool, pace, canExplain)
         },
         settings.streakCount,
         settings.studyReversed
@@ -454,7 +468,8 @@ class StudyViewModel(
             // The same order a daily session takes new items in: the coast's own cards, then prepared sentences.
             bonusAvailable = minOf(BONUS_NEW_SENTENCES, newWaiting + surroundings.poolSize),
             pace = surroundings.pace,
-            newWaiting = newWaiting
+            newWaiting = newWaiting,
+            canExplain = surroundings.canExplain
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudyUiState(islandName = title, scope = scope))
 
@@ -470,7 +485,9 @@ class StudyViewModel(
         viewModelScope.launch {
             if (scope == StudyScope.Daily) {
                 dailyLanguage = flashcards.observeCoast(coastId).first()?.language.orEmpty()
-                dailySuggestions = flashcards.observeSuggestions(coastId).first()
+                dailySuggestions = StarterBundle.inOfferOrder(
+                    flashcards.observeSuggestions(coastId).first(), settings.nativeLanguage.first(), dailyLanguage
+                )
                 lastStudy = settings.lastStudyDate.first()
                 pace = settings.pace.first()
                 isFirstSession = lastStudy == null && bonusNew == 0
@@ -745,7 +762,10 @@ class StudyViewModel(
             val connection = ai.connect()
             explanation.value = WordExplanation(word, card.targetText, connection.provider.label, targetLanguage = state.targetLanguage)
             val reply: AiReply<String> = when (connection) {
-                is AiConnection.Unavailable -> AiReply.failed(connection.message)
+                is AiConnection.Unavailable -> {
+                    explanation.value = explanation.value?.copy(unavailable = connection.message)
+                    return@launch
+                }
                 is AiConnection.Ready -> connection.ask(buildExplainPrompt(word, card.targetText, state.targetLanguage, state.nativeLanguage)) { it }
             }
             explanation.value = explanation.value?.takeIf { it.word == word }?.copy(text = reply.value, error = reply.error)
@@ -778,7 +798,10 @@ class StudyViewModel(
                 canAskAlternative = connection is AiConnection.Ready
             )
             val reply: AiReply<CardVerdict> = when (connection) {
-                is AiConnection.Unavailable -> AiReply.failed(connection.message)
+                is AiConnection.Unavailable -> {
+                    cardCheck.value = cardCheck.value?.copy(unavailable = connection.message)
+                    return@launch
+                }
                 is AiConnection.Ready -> {
                     // Read back before the model is told what the card should say; shown as soon as it is there.
                     val reading = connection.ask(buildCardReadingPrompt(card.targetText, placed.language, state.nativeLanguage)) {

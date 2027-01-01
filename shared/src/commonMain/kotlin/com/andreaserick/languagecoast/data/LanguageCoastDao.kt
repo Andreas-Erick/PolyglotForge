@@ -92,9 +92,9 @@ interface LanguageCoastDao {
     @Query("DELETE FROM suggested_sentences WHERE suggestionId = :suggestionId")
     suspend fun deleteSuggestion(suggestionId: Int)
 
-    /** Drops the suggestions for coast [coastId] that weren't skipped, e.g. once its goal changes. */
-    @Query("DELETE FROM suggested_sentences WHERE coastId = :coastId AND skipped = 0")
-    suspend fun clearPendingSuggestions(coastId: Int)
+    /** Drops the suggestions for coast [coastId] that weren't skipped, e.g. once its goal changes, except those whose native text is in [keep]. */
+    @Query("DELETE FROM suggested_sentences WHERE coastId = :coastId AND skipped = 0 AND nativeText NOT IN (:keep)")
+    suspend fun clearPendingSuggestions(coastId: Int, keep: List<String>)
 
     // --- Islands ---
     /** Inserts [island] and returns its new ID. */

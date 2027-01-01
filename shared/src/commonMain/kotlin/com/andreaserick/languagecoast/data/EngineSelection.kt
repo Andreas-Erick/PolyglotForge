@@ -50,8 +50,8 @@ private suspend fun SettingsRepository.modelOrDefault(provider: TranslationProvi
     CLOUD_PROVIDERS.getValue(provider).modelOrDefault(model(provider).first())
 
 /**
- * Whether the provider picked in Settings can translate right now: always for on-device translation and
- * Local AI, and for a cloud provider once it has a key and the user has allowed sending text to it. Emits
+ * Whether the provider picked in Settings is set up: always for on-device translation (which languages it
+ * knows is another question, see [untranslatableOnPhone]) and Local AI, and for a cloud provider once it has a key and the user has allowed sending text to it. Emits
  * again when the provider, its key or the permission changes.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,6 +60,17 @@ fun SettingsRepository.engineReady(): Flow<Boolean> =
         if (!provider.isCloud) flowOf(true)
         else combine(key(provider), aiSharingAllowed) { key, allowed -> key.isNotBlank() && provider.name in allowed }
     }.distinctUntilChanged()
+
+/**
+ * The first of [languages] that the phone's own translator doesn't know, while it is the [provider] picked:
+ * nothing can be translated on such a coast until another provider is. Null when that isn't what is missing.
+ */
+fun untranslatableOnPhone(provider: TranslationProvider, vararg languages: String): String? =
+    if (provider != TranslationProvider.OnDevice) null else languages.firstOrNull { onDeviceLanguage(it) == null }
+
+/** What the user is told when the phone's own translator doesn't know [language]; see [untranslatableOnPhone]. */
+fun untranslatableMessage(language: String): String =
+    "This phone can't translate $language by itself. Set up an AI service such as Gemini in Settings first."
 
 /**
  * The picked provider while it is a cloud provider with a key saved that the user hasn't allowed sending

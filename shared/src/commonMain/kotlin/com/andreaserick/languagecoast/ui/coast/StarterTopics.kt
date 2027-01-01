@@ -50,6 +50,7 @@ import com.andreaserick.languagecoast.ui.components.CoastButton
 import com.andreaserick.languagecoast.ui.components.CoastTextField
 import com.andreaserick.languagecoast.ui.components.ContentCard
 import com.andreaserick.languagecoast.ui.components.IconTile
+import com.andreaserick.languagecoast.ui.components.SettingsLink
 import com.andreaserick.languagecoast.ui.components.TileEmoji
 import com.andreaserick.languagecoast.ui.components.plural
 import com.andreaserick.languagecoast.ui.theme.CoralText
@@ -105,7 +106,7 @@ internal fun StarterTopicSheet(
     val count = options.sumOf { option -> option.theme.sentences.count { PhraseBank.fill(it, filled) != null } }
     val perSentence = options.sumOf { option -> option.theme.sentences.count { PhraseBank.placeholders(it).any { p -> p != PhraseBank.LANGUAGE_PLACEHOLDER && p !in PROFILE_PLACEHOLDERS } } }
     val single = options.singleOrNull()
-    val translatorName = if (provider == TranslationProvider.OnDevice) "the on-device translator" else provider.label
+    val translatorName = if (provider == TranslationProvider.OnDevice) "the phone translator" else provider.label
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -161,6 +162,7 @@ internal fun StarterTopicSheet(
             if (problem != null) {
                 // Said here, before the button, so that nothing is started that can't be finished.
                 Text(problem, style = MaterialTheme.typography.bodyMedium, color = CoralText)
+                SettingsLink(problem)
             } else {
                 Text(
                     text = "About ${importEstimate(count, provider)}. You can leave this screen while it runs, but keep the app open.",

@@ -73,6 +73,7 @@ import com.andreaserick.languagecoast.ui.components.ButtonHeight
 import com.andreaserick.languagecoast.ui.components.CoastButton
 import com.andreaserick.languagecoast.ui.components.ContentCard
 import com.andreaserick.languagecoast.ui.components.IconTile
+import com.andreaserick.languagecoast.ui.components.SettingsLink
 import com.andreaserick.languagecoast.ui.components.TileEmoji
 import com.andreaserick.languagecoast.ui.components.inLanguage
 import com.andreaserick.languagecoast.ui.components.plural
@@ -155,7 +156,7 @@ internal fun PersonalIslandSheet(
             )
             Text(
                 text = if (!canWrite) {
-                    PersonalIslandBuilder.NEEDS_MODEL_MESSAGE + " On-device translation can only translate; it can't write sentences."
+                    PersonalIslandBuilder.NEEDS_MODEL_MESSAGE + " The phone translator can only translate; it can't write sentences."
                 } else {
                     val each = if (single != null) "" else " for each"
                     val from = when {
@@ -203,6 +204,7 @@ internal fun PersonalIslandSheet(
             if (canWrite && problem != null) {
                 // Said here, before the button, so that nothing is started that can't be finished.
                 Text(problem, style = MaterialTheme.typography.bodyMedium, color = CoralText)
+                SettingsLink(problem)
             } else if (canWrite) {
                 val sent = when {
                     !provider.isCloud -> "Nothing is sent to an AI provider. "

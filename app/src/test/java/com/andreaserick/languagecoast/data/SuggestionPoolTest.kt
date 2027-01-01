@@ -4,9 +4,11 @@ import com.andreaserick.languagecoast.testing.FakeFlashcardRepository
 import com.andreaserick.languagecoast.testing.FakeSettingsRepository
 import com.andreaserick.languagecoast.testing.FakeTranslator
 import com.andreaserick.languagecoast.testing.TEST_CLOCK
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -263,8 +265,41 @@ class SuggestionPoolTest {
 
         val stored = flashcards.suggestions.value
         assertEquals(StarterBundle.SENTENCES, stored.map { it.nativeText })
-        assertEquals(listOf("Hallo, wie geht's?", "Vielen Dank.", "Ja, bitte."), stored.map { it.targetText })
+        assertEquals(listOf("Hallo, wie geht's?", "Vielen Dank.", "Ja, bitte."), stored.take(3).map { it.targetText })
         assertEquals(StarterBundle.SENTENCES.size, flashcards.coasts.value.single().bankOffered)
+    }
+
+    /** Waits with every translation until [gate] opens, then answers as [translator] does. */
+    private class GatedTranslator(private val translator: Translator, private val gate: CompletableDeferred<Unit>) : Translator by translator {
+        override suspend fun translateAndCategorize(request: TranslationRequest): TranslationResult {
+            gate.await()
+            return translator.translateAndCategorize(request)
+        }
+    }
+
+    @Test
+    fun aGoalSetWhileTheFirstSentencesArePreparedKeepsTheShippedOnesAndIsPreparedFor() = runTest {
+        settings.translationProvider.value = TranslationProvider.OnDevice
+        flashcards.coasts.value = listOf(Coast(coastId = 1, language = "German"))
+        val gate = CompletableDeferred<Unit>()
+        val gated = GatedTranslator(translator, gate)
+        val pool = SuggestionPool(flashcards, settings, SentenceSuggester(gated, settings, StarterTranslator(gated)), TEST_CLOCK, CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()))
+        // Starting the coast asks for sentences; the translator is still downloading when the goal is answered.
+        pool.requestTopUp(1)
+        assertEquals(StarterBundle.SENTENCES, flashcards.suggestions.value.map { it.nativeText })
+
+        flashcards.setCoastGoal(1, "A trip to Berlin", null)
+        pool.startOver(1)
+
+        assertEquals(StarterBundle.SENTENCES, flashcards.suggestions.value.map { it.nativeText })
+        assertEquals(setOf(1), pool.preparing.value)
+
+        gate.complete(Unit)
+
+        // The bank's canned translations are all the same, so one new sentence is left: for the goal, not for none.
+        val prepared = flashcards.suggestions.value.drop(StarterBundle.SENTENCES.size)
+        assertEquals(listOf("Airport"), prepared.map { it.category })
+        assertTrue(pool.preparing.value.isEmpty())
     }
 
     @Test
@@ -280,7 +315,7 @@ class SuggestionPoolTest {
 
     @Test
     fun aLanguageTheBundleDoesNotHaveWaitsForTranslation() = runTest {
-        settings.nativeLanguage.value = "Albanian"
+        settings.nativeLanguage.value = "Klingon"
         settings.apiKey.value = ""
         translator.result = TranslationResult.FAILURE
 

@@ -622,7 +622,7 @@ private fun BriefField(
         onValueChange = change,
         placeholder = { Text(placeholder) },
         trailingIcon = if (draft.isEmpty()) null else {
-            { IconButton(onClick = { change("") }) { Icon(Icons.Default.Close, contentDescription = "Clear the brief", tint = TextSecondary) } }
+            { IconButton(onClick = { change("") }) { Icon(Icons.Default.Close, contentDescription = "Clear what you typed", tint = TextSecondary) } }
         },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         minLines = 2,
@@ -771,7 +771,7 @@ private fun AreaTab(title: String, inBrief: Int, selected: Boolean, onSelect: ()
             .clip(RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp))
             .selectable(selected = selected, role = Role.Tab, onClick = onSelect)
             .semantics(mergeDescendants = true) {
-                if (inBrief > 0) stateDescription = "$inBrief in your brief"
+                if (inBrief > 0) stateDescription = "$inBrief in what you typed"
             }
     ) {
         Row(
@@ -878,7 +878,7 @@ internal fun worksheetBlocker(
         cardCount < needed ->
             "A practice sheet is made from this language's cards, and it has ${plural(cardCount, "card")}. Add at least $needed first."
         provider == TranslationProvider.OnDevice ->
-            "On-device translation can't write ${if (custom) "exercises" else "sentences"}. Pick an AI provider in Settings to make a practice sheet."
+            "The phone translator can't write ${if (custom) "exercises" else "sentences"}. Set up an AI service in Settings to make a practice sheet."
         custom && brief.isBlank() -> "Name what to practise above, or tap an example."
         else -> null
     }

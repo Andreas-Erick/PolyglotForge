@@ -247,7 +247,7 @@ theme throughout the app.
 - In **Settings › Look & feel**, choose a fixed theme,
   follow the phone, or switch at sunrise and sunset.
   The selected theme applies across all tabs.
-- **Legacy design** keeps the new layouts and restores the
+- **Original look** keeps the new layouts and restores the
   original palettes, Nunito typeface and rounded corners.
 - The active tab indicator moves as you navigate. With
   reduced motion enabled, the ship, buttons and indicator

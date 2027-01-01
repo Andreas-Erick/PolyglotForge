@@ -29,7 +29,7 @@ actual class OnDeviceTranslator actual constructor() : Translator {
         if (source == null || target == null) {
             val unsupported = if (source == null) request.nativeLanguage else request.targetLanguage
             return TranslationResult.failure(
-                "On-device translation doesn't cover $unsupported. Pick an AI provider in Settings, or type the translation yourself."
+                "This phone can't translate $unsupported by itself. Set up an AI service in Settings, or type the translation yourself."
             )
         }
 
@@ -60,7 +60,7 @@ actual class OnDeviceTranslator actual constructor() : Translator {
             }
             val translated = withTimeoutOrNull(TRANSLATE_TIMEOUT_MILLIS) {
                 translator.translate(request.nativeSentence).await()
-            } ?: return TranslationResult.failure("On-device translation took too long. Try again.")
+            } ?: return TranslationResult.failure("The phone translator took too long. Try again.")
             TranslationResult(translated, request.userCategory.ifBlank { DEFAULT_CATEGORY }, isSuccess = true)
         } catch (e: CancellationException) {
             throw e

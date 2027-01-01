@@ -82,6 +82,9 @@ import com.andreaserick.languagecoast.ui.components.CoastSecondaryButton
 import com.andreaserick.languagecoast.ui.components.CoastTextField
 import com.andreaserick.languagecoast.ui.components.ContentCard
 import com.andreaserick.languagecoast.ui.components.FeedbackKind
+import com.andreaserick.languagecoast.ui.components.LocalOpenTranslationSettings
+import com.andreaserick.languagecoast.ui.components.NeedsAiPanel
+import com.andreaserick.languagecoast.ui.components.SettingsLink
 import com.andreaserick.languagecoast.ui.components.feedbackKind
 import com.andreaserick.languagecoast.ui.components.LocalFeedback
 import com.andreaserick.languagecoast.ui.components.ReportAnswerLink
@@ -379,6 +382,7 @@ internal fun WordSheet(explanation: WordExplanation, dictionaryUrl: String?, onR
     val uriHandler = LocalUriHandler.current
     // Said in the sheet itself: a snackbar would come up behind it.
     var linkError by remember(dictionaryUrl) { mutableStateOf<String?>(null) }
+    val setUpAi = closeAndSetUpAi(onDismiss)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -411,11 +415,13 @@ internal fun WordSheet(explanation: WordExplanation, dictionaryUrl: String?, onR
                         Text("Asking ${explanation.providerLabel}…", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                     }
                     explanation.text != null -> Text(explanation.text, style = MaterialTheme.typography.bodyLarge)
+                    explanation.unavailable != null -> NeedsAiPanel(explanation.unavailable, onSetUp = setUpAi)
                     else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(explanation.error.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = CoralText)
                         CoastSecondaryButton(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
                             Text("Try again")
                         }
+                        SettingsLink(explanation.error.orEmpty(), onOpen = setUpAi)
                     }
                 }
             }
@@ -456,6 +462,16 @@ internal fun WordSheet(explanation: WordExplanation, dictionaryUrl: String?, onR
     }
 }
 
+/** Closes the sheet ([onDismiss]) and opens Settings where an AI service is set up. */
+@Composable
+private fun closeAndSetUpAi(onDismiss: () -> Unit): () -> Unit {
+    val openSettings = LocalOpenTranslationSettings.current
+    return {
+        onDismiss()
+        openSettings()
+    }
+}
+
 /**
  * A bottom sheet with the AI provider's check of a card: what the translation says word for word, and that
  * it is fine, or what it should say and why, with a button to make that the card's translation. Under it
@@ -472,6 +488,7 @@ internal fun CardCheckSheet(
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val setUpAi = closeAndSetUpAi(onDismiss)
     // Opens in full: it ends in a text field, which a half-open sheet would hide behind the keyboard.
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -504,12 +521,15 @@ internal fun CardCheckSheet(
                             Spacer(modifier = Modifier.width(10.dp))
                             Text("Asking ${check.providerLabel}…", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                         }
+                    } else if (check.unavailable != null) {
+                        NeedsAiPanel(check.unavailable, onSetUp = setUpAi)
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(check.error.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = CoralText)
                             CoastSecondaryButton(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
                                 Text("Try again")
                             }
+                            SettingsLink(check.error.orEmpty(), onOpen = setUpAi)
                         }
                     }
                     CardVerdict.Fine -> {
@@ -740,14 +760,14 @@ private fun SaveAlternative(label: String, saved: Boolean, accent: Boolean, onSa
 internal fun CardQuestionSheet(questions: CardQuestions, onAsk: (String) -> Unit, onDismiss: () -> Unit) {
     // Opens in full: it ends in a text field, which a half-open sheet would hide behind the keyboard.
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        CardQuestionContent(questions, onAsk)
+        CardQuestionContent(questions, onAsk, onSetUpAi = closeAndSetUpAi(onDismiss))
     }
 }
 
 /** What [CardQuestionSheet] shows. A composable of its own, so that the focus it clears is the sheet's and not the screen's under it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CardQuestionContent(questions: CardQuestions, onAsk: (String) -> Unit) {
+private fun CardQuestionContent(questions: CardQuestions, onAsk: (String) -> Unit, onSetUpAi: () -> Unit) {
     var text by rememberSaveable(questions.cardId) { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -800,7 +820,7 @@ private fun CardQuestionContent(questions: CardQuestions, onAsk: (String) -> Uni
         )
 
         if (questions.unavailable != null) {
-            Text(questions.unavailable, style = MaterialTheme.typography.bodyMedium, color = CoralText, modifier = Modifier.padding(top = 16.dp))
+            NeedsAiPanel(questions.unavailable, modifier = Modifier.padding(top = 16.dp), onSetUp = onSetUpAi)
             return@Column
         }
 
@@ -831,6 +851,7 @@ private fun CardQuestionContent(questions: CardQuestions, onAsk: (String) -> Uni
                         ) {
                             Text("Try again")
                         }
+                        SettingsLink(asked.error.orEmpty(), onOpen = onSetUpAi)
                     }
                 }
             }

@@ -1,9 +1,11 @@
 package com.andreaserick.languagecoast.ui.create
 
+import com.andreaserick.languagecoast.data.Coast
 import com.andreaserick.languagecoast.data.Completion
 import com.andreaserick.languagecoast.data.DAILY_NEW_SENTENCES
 import com.andreaserick.languagecoast.data.DAILY_REVIEW_CAP
 import com.andreaserick.languagecoast.data.EngineChoice
+import com.andreaserick.languagecoast.data.FlashcardRepository
 import com.andreaserick.languagecoast.data.SentenceSuggester
 import com.andreaserick.languagecoast.data.SettingsDefaults
 import com.andreaserick.languagecoast.data.StarterTranslator
@@ -19,8 +21,12 @@ import com.andreaserick.languagecoast.testing.FakeTranslator
 import com.andreaserick.languagecoast.testing.MainDispatcherRule
 import com.andreaserick.languagecoast.testing.TEST_CLOCK
 import com.andreaserick.languagecoast.testing.TEST_TIME_ZONE
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -85,6 +91,50 @@ class CreateViewModelTest {
 
         assertNull(viewModel.uiState.goalPrompt)
         assertEquals("A trip to Berlin", flashcards.coasts.value.first { it.language == "German" }.goal)
+    }
+
+    @Test
+    fun sentencesThatArriveWhileANewCoastIsReadStayOnScreen() = runTest {
+        // Reading the new coast back takes a moment on a real database; its first sentences can be there sooner.
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : FlashcardRepository by flashcards {
+            override fun observeCoast(coastId: Int): Flow<Coast?> = flow {
+                gate.await()
+                emitAll(flashcards.observeCoast(coastId))
+            }
+        }
+        val viewModel = CreateViewModel(slow, settings, translator, TEST_CLOCK, TEST_TIME_ZONE, pool())
+        viewModel.addCoast("German")
+        val coastId = flashcards.coasts.value.single { it.language == "German" }.coastId
+        flashcards.addSuggestions((1..3).map { SuggestedSentence(coastId = coastId, nativeText = "n$it", targetText = "t$it", category = "C") })
+        assertEquals(3, viewModel.uiState.readySuggestions)
+
+        gate.complete(Unit)
+
+        assertEquals("German", viewModel.uiState.goalPrompt?.language)
+        assertEquals(3, viewModel.uiState.readySuggestions)
+    }
+
+    @Test
+    fun aLanguageThePhoneCannotTranslateAsksForAnAiService() = runTest {
+        settings.translationProvider.value = TranslationProvider.OnDevice
+        assertTrue(viewModel.uiState.engineReady)
+
+        viewModel.addCoast("Serbian")
+
+        assertEquals("Serbian", viewModel.uiState.untranslatable)
+        assertFalse(viewModel.uiState.engineReady)
+        assertEquals(InputMode.Manual, viewModel.uiState.inputMode)
+        assertEquals(false, viewModel.uiState.copy(gettingStartedDismissed = false).gettingStarted?.translationReady)
+
+        // An AI service knows it.
+        settings.aiSharingAllowed.value = setOf("Gemini")
+        settings.apiKey.value = "key"
+        settings.translationProvider.value = TranslationProvider.Gemini
+
+        assertNull(viewModel.uiState.untranslatable)
+        assertTrue(viewModel.uiState.engineReady)
+        assertEquals(InputMode.Translate, viewModel.uiState.inputMode)
     }
 
     @Test

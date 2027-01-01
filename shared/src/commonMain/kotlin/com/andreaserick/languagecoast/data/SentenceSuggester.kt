@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -182,6 +183,19 @@ class SuggestionPool(
         jobs.update { it + (coastId to job) }
     }
 
+    /**
+     * Starts over on coast [coastId] once its goal or region changed: a top-up still working for the old one is
+     * stopped, the sentences it made are thrown away and new ones are prepared. The shipped first sentences
+     * belong to no goal, so they stay and the first session can still start at once.
+     */
+    suspend fun startOver(coastId: Int) {
+        jobs.value[coastId]?.cancelAndJoin()
+        val coast = flashcards.observeCoast(coastId).first() ?: return
+        flashcards.clearPendingSuggestions(coastId, keep = shipped(settings.nativeLanguage.first(), coast.language).map { it.nativeText })
+        forgetFailure(coastId)
+        requestTopUp(coastId)
+    }
+
     /** Forgets that coast [coastId]'s last top-up failed, e.g. once the provider or the goal changed, or to try again. */
     fun forgetFailure(coastId: Int) {
         failedAt.update { it - coastId }
@@ -197,7 +211,8 @@ class SuggestionPool(
     /**
      * Fills coast [coastId]'s pool up to a day's worth of new sentences at the user's [Pace] if it has fewer,
      * asking for at least [SUGGESTION_BATCH] at a time. A coast with that many cards still waiting to be
-     * learned needs none: those come first. Does nothing while the coast's last attempt failed less than
+     * learned needs none: those come first. The shipped first sentences don't count, as they aren't made for
+     * the coast's goal. Does nothing while the coast's last attempt failed less than
      * [RETRY_AFTER_MILLIS] ago. One coast at a time; an attempt that takes longer than
      * [SUGGEST_TIMEOUT_MILLIS] is given up, so the other coasts never wait on one that hangs.
      */
@@ -210,17 +225,18 @@ class SuggestionPool(
         failedAt.value[coastId]?.let { if (now - it < RETRY_AFTER_MILLIS) return }
         val coast = flashcards.observeCoast(coastId).first() ?: return
         val pace = settings.pace.first()
-        if (flashcards.observeSuggestions(coastId).first().size >= pace.newPerDay) return
+        val nativeLanguage = settings.nativeLanguage.first()
+        val firstSentences = shipped(nativeLanguage, coast.language)
+        val shippedTexts = firstSentences.mapTo(HashSet()) { it.nativeText }
+        if (flashcards.observeSuggestions(coastId).first().count { it.nativeText !in shippedTexts } >= pace.newPerDay) return
         val cards = flashcards.getPlacedCardsForCoast(coastId).first()
         if (cards.count { it.card.due == null } >= pace.newPerDay) return
 
         _preparing.update { it + coastId }
         try {
-            val nativeLanguage = settings.nativeLanguage.first()
             // A brand-new coast gets the shipped first sentences at once, so its first session never waits for a
             // download or a key; the rest is still prepared below and joins them when it is ready.
             if (cards.isEmpty() && flashcards.getAllSuggestions(coastId).isEmpty()) {
-                val firstSentences = shipped(nativeLanguage, coast.language)
                 if (firstSentences.isNotEmpty()) {
                     flashcards.addSuggestions(
                         firstSentences.map { SuggestedSentence(coastId = coastId, nativeText = it.nativeText, targetText = it.targetText, category = it.category, emoji = it.emoji) }

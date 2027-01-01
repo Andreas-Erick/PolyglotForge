@@ -2,6 +2,7 @@ package com.andreaserick.languagecoast.ui.study
 
 import com.andreaserick.languagecoast.ui.components.SailCheck
 import androidx.compose.foundation.border
+import com.andreaserick.languagecoast.ui.components.TooltipIconButton
 import com.andreaserick.languagecoast.ui.theme.CardEdge
 import com.andreaserick.languagecoast.ui.components.coastButtonColors
 import com.andreaserick.languagecoast.ui.components.CombProgress
@@ -277,9 +278,7 @@ fun StudyScreen(
                 onBack = onNavigateBack,
                 actions = {
                     if (uiState.hasCards && onShowCards != null) {
-                        IconButton(onClick = onShowCards) {
-                            Icon(Icons.AutoMirrored.Filled.ViewList, contentDescription = "All cards", tint = TextPrimary)
-                        }
+                        TooltipIconButton(icon = Icons.AutoMirrored.Filled.ViewList, label = "All cards", onClick = onShowCards)
                     }
                 }
             )
@@ -427,6 +426,12 @@ fun StudyScreen(
                                     onMakeMain = viewModel::makeMainTranslation,
                                     // A sentence can only be tapped word by word where spaces show the words.
                                     onExplain = viewModel::explainWord.takeIf { uiState.hasSpacedWords },
+                                    wordHint = when {
+                                        uiState.canExplain -> "Tap a word to explain it"
+                                        dictCcSearchUrl(currentCard.targetText, uiState.nativeLanguage, uiState.targetLanguage) != null -> "Tap a word to look it up"
+                                        else -> null
+                                    },
+                                    isFirstSession = uiState.isFirstSession,
                                     compact = isShort
                                 )
                             }
@@ -603,6 +608,8 @@ fun FlipStudyView(
     onSpeakText: ((String) -> Unit)? = null,
     onMakeMain: (String) -> Unit = {},
     onExplain: ((String) -> Unit)? = null,
+    wordHint: String? = null,
+    isFirstSession: Boolean = false,
     compact: Boolean = false
 ) {
     // Keyed on the card's ID, not the card: changing its translation must not flip it back.
@@ -850,8 +857,10 @@ fun FlipStudyView(
         ) {
             val hint = when {
                 !isFlipped -> ""
-                hasDictionary && showSwipeHint -> "Tap a word to explain it. Swipe left for Again, right for Good."
-                hasDictionary -> "Tap a word to explain it"
+                // What the grades ask, and what the times on them are, comes before any shortcut.
+                isFirstSession -> "How well did you know it? The time shows when you'll see it again."
+                hasDictionary && wordHint != null && showSwipeHint -> "$wordHint. Swipe left for Again, right for Good."
+                hasDictionary && wordHint != null -> wordHint
                 showSwipeHint -> "Swipe left for Again, right for Good."
                 else -> ""
             }
