@@ -233,7 +233,7 @@ fun LanguageField(
 
 /**
  * One language in the list: its English name, its native name and, where the phone can't translate it by
- * itself, that it needs an AI provider. Checked if selected.
+ * itself, that it needs an AI service. Checked if selected.
  */
 @Composable
 private fun LanguageRow(language: Language, isSelected: Boolean, onClick: () -> Unit) {
@@ -262,7 +262,7 @@ private fun LanguageRow(language: Language, isSelected: Boolean, onClick: () -> 
                         // Tagged as that language, so it is read in its voice and drawn in its letter shapes.
                         if (nativeName != null) append(inLanguage(nativeName, language.name))
                         if (nativeName != null && needsProvider) append(" · ")
-                        if (needsProvider) append("Needs an AI provider")
+                        if (needsProvider) append("Needs an AI service")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary

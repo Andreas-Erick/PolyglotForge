@@ -65,7 +65,7 @@ private val GUIDE = listOf(
             "Under About you, say whether sentences about you are worded as a woman, as a man or neutrally: many languages say \"I'm tired\" differently for each.",
             "From B1 to C2 your AI provider writes topics on everyday situations anyone meets, at what each level asks for: opinions and complaints at B1, contracts and tricky conversations at B2, formal emails and negotiating at C1, humour and register at C2.",
             "\"Rehearse as a talk\" in a topic's ⋮ menu joins the topic's sentences into about a minute of speech to read aloud, listen to, and then say without looking.",
-            ("The PDF icon at the top of a language's page makes a practice sheet: your AI provider writes new sentences to translate, each built from one of that language's cards. " +
+            ("Studio › Practice sheets makes a PDF to print: your AI provider writes new sentences to translate, each built from one of your cards. " +
                 "Topics whose cards you are forgetting get more of them, and an online AI provider explains words your cards don't have under the sentence. " +
                 "Pick the topics, the direction, the difficulty and how many sentences; the answers come on a page of their own, each with the card it was built from. " +
                 "Switch to Custom to say in your own words what to practise, such as \"the plural of nouns\", and get exercises on just that.")
@@ -77,7 +77,7 @@ private val GUIDE = listOf(
         listOf(
             "On Today, open \"Add your own\", keep \"Translate\" picked, type what you want to say in your own language and tap \"Translate and save\".",
             "The card goes to the focus language shown at the top of Today.",
-            "Set your native language under Languages in Settings, so translations go the right way.",
+            "Set your native language in Settings, so translations go the right way.",
             "Choose \"Correct mine\" to write in the language you're learning: the AI fills in your language and corrects slips. \"Type both\" saves exactly what you type, with no AI.",
             "\"Starter sentences\" is a bank of about 900 sentences and words everyone needs, in 37 topics: from greetings, small talk and getting around to renting, paperwork, numbers and the words a phone's settings use. Tick what you'd say, fill in blanks like [city] or [name], and they become cards.",
             if (runsOnAndroid) {
@@ -94,7 +94,7 @@ private val GUIDE = listOf(
     GuideSection(
         "AI and translation providers",
         listOfNotNull(
-            "On-device translation is free, private and works offline. It needs no setup, and is powered by Google Translate."
+            "The phone translator is free, private and works offline. It needs no setup, and is powered by Google Translate."
                 .takeIf { onDeviceTranslationAvailable },
             ("Local AI is an AI model that runs on your phone, free and offline. Settings checks what your phone can run, suggests models that fit " +
                 "and downloads the one you pick. One of them, Gemma 3, needs a free access code from Hugging Face.")

@@ -79,6 +79,9 @@ data class ConversationUiState(
         return key in savedTurns || key in islandCards
     }
 
+    /** Whether the learner has said anything yet: leaving then loses it, so the screen asks first. */
+    val hasLearnerSpoken: Boolean get() = turns.any { it.speaker == Speaker.Learner }
+
     /** Whether ideas can be asked for now: there is a conversation, and the partner isn't answering. */
     val canAskForIdeas: Boolean get() = scenario != null && turns.isNotEmpty() && !isThinking && !ideasLoading
 }

@@ -83,8 +83,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun LocalAiHubSection(uiState: SettingsUiState, viewModel: SettingsViewModel, onDeleteModel: (String) -> Unit) {
     Hint(
-        "An AI model that runs on your phone: free, private, and offline once it is downloaded. Unlike on-device " +
-            "translation it also sorts cards into topics and suggests other ways to say a sentence. " +
+        "An AI model that runs on your phone: free, private, and offline once it is downloaded. Unlike the phone " +
+            "translator it also sorts cards into topics and suggests other ways to say a sentence. " +
             "A small model is slower than an online AI and makes more mistakes."
     )
     Spacer(modifier = Modifier.height(14.dp))
@@ -143,7 +143,7 @@ internal fun LocalAiHubSection(uiState: SettingsUiState, viewModel: SettingsView
     if (uiState.modelRecommendations.any { it.model.gated }) {
         Spacer(modifier = Modifier.height(20.dp))
         ApiKeySection(
-            title = "Hugging Face access code (only some models need one)",
+            title = "Download code from huggingface.co (only some models)",
             hint = "Some models need a free Hugging Face account: accept the model's licence on huggingface.co, then create a read " +
                 "access code and paste it here (\"Get an access code\" opens the page). It is stored only on this device and sent " +
                 "to Hugging Face only when downloading.",

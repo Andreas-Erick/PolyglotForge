@@ -83,7 +83,7 @@ enum class TranslationProvider(
     val isCloud: Boolean
 ) {
     /** Google ML Kit on the phone: free and offline, but it only translates and can't pick a category. */
-    OnDevice("On-device", "Translates on the phone, without a network", "Offline", isCloud = false),
+    OnDevice("Phone translator", "Translates on the phone, without a network", "Offline", isCloud = false),
     /** Local `.litertlm` LLM on the phone: free, private and offline with full categorization and alternatives. */
     LocalAi("Local AI", "A language model on the phone, without a network", "Offline", isCloud = false),
     /** Google Gemini API. */

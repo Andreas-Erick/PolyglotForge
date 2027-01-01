@@ -31,7 +31,6 @@ import com.andreaserick.languagecoast.ui.theme.OnSunlit
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Sailing
 import androidx.compose.material.icons.filled.Search
@@ -162,7 +161,9 @@ fun MyCoastScreen(
             actions = {
                 // The recap has nothing to show before any card; search is always there and says so itself.
                 if (uiState.coasts.any { it.cardCount > 0 }) {
-                    TooltipIconButton(icon = Icons.Default.Insights, label = "This month's recap", onClick = onRecapClick)
+                    TextButton(onClick = onRecapClick) {
+                        Text("This month", style = MaterialTheme.typography.labelMedium, color = SunlitText, maxLines = 1, softWrap = false)
+                    }
                 }
                 TooltipIconButton(icon = Icons.Default.Search, label = "Search cards", onClick = onSearchClick)
             }
@@ -387,7 +388,7 @@ fun StreakCard(
                 text = buildString {
                     append(if (reached) "Weekly goal reached: " else "Weekly goal: ")
                     append("$islandsThisWeek of ${plural(weeklyGoal, "topic")}")
-                    if (freezeUsedOn != null) append(" · Freeze used ${dayOfWeekName(freezeUsedOn.dayOfWeek, narrow = false)}")
+                    if (freezeUsedOn != null) append(" · Missed ${dayOfWeekName(freezeUsedOn.dayOfWeek, narrow = false)}, streak kept")
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary

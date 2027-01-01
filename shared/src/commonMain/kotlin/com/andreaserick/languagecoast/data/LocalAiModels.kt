@@ -172,8 +172,8 @@ object LocalAiCatalog {
             minRamMb = 4_096L,
             recommendedRamMb = 5_500L,
             supportsGpu = true,
-            badge = "Needs a token",
-            summary = "A small model from Google. Hugging Face asks you to accept its licence first: do that there, then add a token below.",
+            badge = "Needs a code",
+            summary = "A small model from Google. Hugging Face asks you to accept its licence first: do that there, then add the access code below.",
             strengths = listOf("Good at sorting into topics", "Natural phrasing", "Balanced size"),
             gated = true
         ),

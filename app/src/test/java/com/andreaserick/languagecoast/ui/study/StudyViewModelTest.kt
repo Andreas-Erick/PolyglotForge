@@ -1,6 +1,7 @@
 package com.andreaserick.languagecoast.ui.study
 
 import androidx.lifecycle.SavedStateHandle
+import com.andreaserick.languagecoast.data.ON_DEVICE_CANNOT_ANSWER
 import com.andreaserick.languagecoast.data.Rank
 import com.andreaserick.languagecoast.data.AlternativeVerdict
 import com.andreaserick.languagecoast.data.CardEdit
@@ -887,7 +888,7 @@ class StudyViewModelTest {
 
         // No API key yet.
         viewModel.checkCard()
-        assertTrue(viewModel.state.cardCheck?.error.orEmpty().contains("key"))
+        assertTrue(viewModel.state.cardCheck?.unavailable.orEmpty().contains("key"))
 
         settings.apiKey.value = "key"
         translator.completion = Completion("Let me think about this card.")
@@ -1143,7 +1144,7 @@ class StudyViewModelTest {
 
         viewModel.openCardQuestions()
 
-        assertTrue(viewModel.state.cardQuestions?.unavailable.orEmpty().contains("On-device"))
+        assertEquals(ON_DEVICE_CANNOT_ANSWER, viewModel.state.cardQuestions?.unavailable)
     }
 
     @Test
@@ -1228,8 +1229,8 @@ class StudyViewModelTest {
         viewModel.askAboutCard("Why?")
 
         // Each sheet says what is missing, and nothing left the phone.
-        assertTrue(viewModel.state.explanation?.error.orEmpty().isNotBlank())
-        assertTrue(viewModel.state.cardCheck?.error.orEmpty().isNotBlank())
+        assertTrue(viewModel.state.explanation?.unavailable.orEmpty().isNotBlank())
+        assertTrue(viewModel.state.cardCheck?.unavailable.orEmpty().isNotBlank())
         assertFalse(viewModel.state.cardCheck!!.canAskAlternative)
         assertTrue(viewModel.state.cardQuestions?.unavailable.orEmpty().isNotBlank())
         assertTrue(translator.prompts.isEmpty())

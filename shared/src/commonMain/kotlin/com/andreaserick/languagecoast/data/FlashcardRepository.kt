@@ -75,7 +75,7 @@ interface FlashcardRepository {
     suspend fun removeSuggestion(suggestionId: Int)
 
     /** Drops the pending suggestions of coast [coastId], so fresh ones are made (e.g. for a new goal). */
-    suspend fun clearPendingSuggestions(coastId: Int)
+    suspend fun clearPendingSuggestions(coastId: Int, keep: List<String> = emptyList())
 
     /** The islands on coast [coastId], newest first. */
     fun observeIslands(coastId: Int): Flow<List<LanguageIsland>>
@@ -261,7 +261,7 @@ class OfflineFlashcardRepository(
 
     override suspend fun removeSuggestion(suggestionId: Int) = dao.deleteSuggestion(suggestionId)
 
-    override suspend fun clearPendingSuggestions(coastId: Int) = dao.clearPendingSuggestions(coastId)
+    override suspend fun clearPendingSuggestions(coastId: Int, keep: List<String>) = dao.clearPendingSuggestions(coastId, keep)
 
     override fun observeIslands(coastId: Int): Flow<List<LanguageIsland>> = dao.getIslandsForCoast(coastId)
 

@@ -389,7 +389,7 @@ internal fun TranslationProviderSection(
     ProviderChips(cloud, uiState.translationProvider, viewModel::setTranslationProvider)
     Hint(
         "We recommend ${RECOMMENDED_PROVIDER.label} to get started for free. Other providers may charge for usage. " +
-            "Create an API key with your provider to let the app send requests on your behalf. " +
+            "An API key is a long code from your AI account. It lets this app use that account. " +
             "Providers set their own minimum age for a key. Google, for example, requires 18 or older."
     )
     Spacer(modifier = Modifier.height(10.dp))
@@ -405,7 +405,7 @@ internal fun TranslationProviderSection(
                 )
                 if (unsupported.isNotEmpty()) Hint("Not available for ${unsupported.joinToString(", ")}.")
             } else {
-                Hint("On-device translation isn't available here. Pick another way to translate.")
+                Hint("The phone translator isn't available here. Pick another way to translate.")
             }
         }
         TranslationProvider.LocalAi -> {

@@ -69,6 +69,7 @@ import com.andreaserick.languagecoast.ui.components.CoastButton
 import com.andreaserick.languagecoast.ui.components.CoastSecondaryButton
 import com.andreaserick.languagecoast.ui.components.ContentCard
 import com.andreaserick.languagecoast.ui.components.IconTile
+import com.andreaserick.languagecoast.ui.components.NeedsAiPanel
 import com.andreaserick.languagecoast.ui.components.TileEmoji
 import com.andreaserick.languagecoast.ui.components.inLanguage
 import com.andreaserick.languagecoast.ui.components.plural
@@ -137,12 +138,7 @@ internal fun RouteCard(
         }
         // With on-device translation the level stops growing once its starter topics are learned: say why, and what helps.
         if (!canWrite && next != null && next.kind != RouteStop.Kind.Topic) {
-            Text(
-                text = "The next topics are written by an AI model, which on-device translation can't do. Pick an AI provider under Settings › Translation to go on.",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
-                modifier = Modifier.padding(top = 12.dp)
-            )
+            NeedsAiPanel("The next topics are written by an AI service such as Gemini. The phone translator can't write them.", modifier = Modifier.padding(top = 12.dp))
         }
         // A run on another coast greys the button below, and its progress card is over there: say why this one waits.
         if (busyElsewhere && next != null) {
@@ -302,7 +298,7 @@ internal fun LevelReachedCard(level: Level, next: Level?, onDismiss: () -> Unit,
  * written says that it needs one, so the route shows which of its stops on-device translation can't take.
  */
 private fun stopStatus(stop: RouteStop, canWrite: Boolean): String =
-    if (!canWrite && stop.kind != RouteStop.Kind.Topic && stop.state != RouteStop.State.Added) "Needs an AI provider"
+    if (!canWrite && stop.kind != RouteStop.Kind.Topic && stop.state != RouteStop.State.Added) "Needs an AI service"
     else when (stop.state) {
         RouteStop.State.Added -> when {
             stop.cards == 0 -> "Added"
@@ -352,8 +348,8 @@ internal fun RouteSheet(
                 )
                 if (!canWrite) {
                     Text(
-                        text = "Topics about you and everything from ${Level.B1.label} up are written by an AI model. On-device translation takes you through the starter topics; " +
-                            "for the rest, pick an AI provider under Settings › Translation.",
+                        text = "Topics about you and everything from ${Level.B1.label} up are written by an AI service such as Gemini. The phone translator takes you through the starter topics; " +
+                            "for the rest, set up an AI service under Settings › Translation.",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 8.dp)
                     )

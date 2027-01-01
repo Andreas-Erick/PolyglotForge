@@ -213,6 +213,6 @@ class PersonalIslandBuilder(
         private const val TAG = "PersonalIslandBuilder"
         /** How many sentences the island already has are listed in a prompt at most. */
         private const val AVOID_LIMIT = 60
-        const val NEEDS_MODEL_MESSAGE = "These topics are written by an AI model. Pick an AI provider under Settings › Translation first."
+        const val NEEDS_MODEL_MESSAGE = "These topics are written by an AI service such as Gemini. Set one up under Settings › Translation first."
     }
 }

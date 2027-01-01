@@ -153,7 +153,7 @@ private fun Introduction(provider: TranslationProvider, engineProblem: String?) 
     // On-device translation only exists where Local AI may too, so both can be named here.
     val cannotWrite = when {
         provider == TranslationProvider.OnDevice ->
-            "Topics about you are written by an AI model, and on-device translation can't write them. " +
+            "Topics about you are written by an AI service such as Gemini; the phone translator can't write them. " +
                 (if (localAiAvailable) "Set up Local AI, which is free and runs on this device, or a cloud provider" else "Set up a cloud provider") +
                 " under Settings › Translation. The basics below still fill in your starter sentences."
         else -> engineProblem

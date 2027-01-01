@@ -1,5 +1,9 @@
 package com.andreaserick.languagecoast.ui.create
 
+import com.andreaserick.languagecoast.data.StarterBundle
+import com.andreaserick.languagecoast.data.untranslatableOnPhone
+import com.andreaserick.languagecoast.ui.components.NeedsAiPanel
+import com.andreaserick.languagecoast.ui.components.SettingsLink
 import kotlinx.datetime.todayIn
 import com.andreaserick.languagecoast.ui.components.TwoColumns
 import com.andreaserick.languagecoast.ui.components.ReadingColumn
@@ -332,6 +336,7 @@ private fun CreateContent(
             GoalSheet(
                 coast = coast,
                 nativeLanguage = uiState.nativeLanguage,
+                provider = uiState.translationProvider,
                 isOnboarding = isFirstCoast,
                 onSave = { goal, region -> onSetGoal(coast, goal, region) },
                 onDismiss = onDismissGoalPrompt
@@ -450,6 +455,9 @@ private fun CreateContent(
                         level = uiState.level,
                         provider = uiState.translationProvider,
                         engineReady = uiState.engineReady,
+                        untranslatable = uiState.untranslatable,
+                        nativeLanguage = uiState.nativeLanguage,
+                        showGoalTopic = (uiState.focusSummary?.cardCount ?: 0) <= StarterBundle.SENTENCES.size,
                         awaitingPermission = uiState.awaitingPermission,
                         suggestionError = uiState.suggestionError,
                         onRetrySuggestions = onRetrySuggestions,
@@ -563,6 +571,8 @@ private const val RESULT_SCROLL_DELAY_MILLIS = 350L
  * @param provider The provider picked in Settings.
  * @param engineReady Whether [provider] can translate right now. If not, the card says what it still needs
  *     and where to give it, and starter sentences aren't offered: they would only fail to translate.
+ * @param untranslatable The language the phone's own translator doesn't know, while that is what [engineReady] lacks.
+ * @param showGoalTopic Whether the topic the goal leads to is named under it: until its sentences have arrived.
  * @param awaitingPermission [provider], while all it lacks is the permission to be sent text.
  * @param suggestionError Why no new sentences could be prepared, when the last attempt failed.
  * @param onSetUpTranslation Opens Settings at Translation, where the provider gets its key or permission.
@@ -588,12 +598,16 @@ private fun DailyCard(
     level: RouteLevel?,
     provider: TranslationProvider,
     engineReady: Boolean,
+    untranslatable: String?,
+    nativeLanguage: String,
+    showGoalTopic: Boolean,
     awaitingPermission: TranslationProvider?,
     suggestionError: String?,
     onRetrySuggestions: () -> Unit,
     onSetUpTranslation: () -> Unit
 ) {
     val language = Languages.byName(coast.language)
+    val setUpText = setUpText(provider, awaitingPermission, untranslatable, coast.language, nativeLanguage)
     ContentCard(padding = PaddingValues(0.dp)) {
         Harbor {
             Column(Modifier.padding(start = 18.dp, end = 132.dp, top = 18.dp, bottom = 44.dp)) {
@@ -616,6 +630,7 @@ private fun DailyCard(
                 Box(Modifier.weight(1f)) { GoalLine(goal = coast.goal, onClick = onEditGoal) }
                 if (coasts.size > 1) CoastPicker(coasts = coasts, selected = coast, onSelected = onCoastSelected)
             }
+            if (showGoalTopic && engineReady) GoalTopicLine(goal = coast.goal)
             if (level != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(level.level.shortLabel, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
@@ -683,7 +698,8 @@ private fun DailyCard(
                     if (plan.leftOver > 0) LeftOverLine(leftOver = plan.leftOver, dueOnCoast = plan.dueOnCoast, onReviewAll = onReviewCoast)
                     WaitingLine(waiting = plan.newOnCoast, pace = pace, onChangePace = onChangePace)
                 }
-                isPreparing -> {
+                // In a language the phone can't translate there is nothing to wait for.
+                isPreparing && untranslatable == null -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(color = SunlitText, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(12.dp))
@@ -705,7 +721,7 @@ private fun DailyCard(
                     Text("All caught up", style = MaterialTheme.typography.titleMedium)
                     Text(
                         text = if (engineReady) "Nothing due today and no new sentences ready. Add one of your own, or come back tomorrow."
-                        else "Nothing due today. " + setUpText(provider, awaitingPermission),
+                        else "Nothing due today. $setUpText",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -727,7 +743,7 @@ private fun DailyCard(
                 !engineReady -> {
                     Text("One quick step before your first sentences", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = setUpText(provider, awaitingPermission),
+                        text = setUpText,
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -736,7 +752,7 @@ private fun DailyCard(
                     Text("Nothing here yet", style = MaterialTheme.typography.titleMedium)
                     Text(
                         text = "Start with the sentences everyone needs in ${coast.language}, or add one of your own." +
-                            if (provider == TranslationProvider.OnDevice) " An AI provider in Settings can suggest sentences for your goal too." else "",
+                            if (provider == TranslationProvider.OnDevice) " An AI service such as Gemini can suggest sentences for your goal too." else "",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -779,13 +795,21 @@ private fun DailyCard(
  * What translation still needs before it works, in plain words and with how long it takes. The button next
  * to it ([setUpAction]) opens Settings right where it is given, so no path through the menus is named.
  */
-private fun setUpText(provider: TranslationProvider, awaitingPermission: TranslationProvider?): String = when {
+private fun setUpText(
+    provider: TranslationProvider,
+    awaitingPermission: TranslationProvider?,
+    untranslatable: String?,
+    coastLanguage: String,
+    nativeLanguage: String
+): String = when {
+    untranslatable != null ->
+        "This phone can't translate $untranslatable by itself. Google Gemini can. It's free with your own Gemini key, and getting one takes about 2 minutes."
     awaitingPermission != null ->
         "Polyglot Forge needs your permission before it sends text to ${awaitingPermission.label}. It takes one tap."
-    // Only where the phone can translate by itself is that a way out worth naming.
-    onDeviceTranslationAvailable ->
+    // Only where the phone can translate these languages by itself is that a way out worth naming.
+    onDeviceTranslationAvailable && untranslatableOnPhone(TranslationProvider.OnDevice, coastLanguage, nativeLanguage) == null ->
         "${provider.label} needs a key before it can translate. Setting one up takes about 2 minutes, " +
-            "or switch to ${TranslationProvider.OnDevice.label}, which translates on this phone for free."
+            "or switch to the phone translator, which works without one and is free."
     provider == TranslationProvider.Gemini ->
         "Polyglot Forge translates with Google Gemini. It's free with your own Gemini key, and getting one takes about 2 minutes."
     else -> "Polyglot Forge translates with ${provider.label}, using your own key. Setting it up takes about 2 minutes."
@@ -809,6 +833,7 @@ private fun SuggestionProblem(reason: String, onRetry: () -> Unit) {
     TextButton(onClick = onRetry, contentPadding = PaddingValues(horizontal = 0.dp)) {
         Text("Try again", style = MaterialTheme.typography.labelMedium, color = SunlitText)
     }
+    SettingsLink(reason)
 }
 
 /** The review link includes every due card, even those outside today's session. */
@@ -912,6 +937,19 @@ private fun GoalLine(goal: String?, onClick: () -> Unit) {
     }
 }
 
+/** The topic the first new sentences for [goal] come from (see [GoalPreview]), so setting a goal visibly changed something. */
+@Composable
+private fun GoalTopicLine(goal: String?) {
+    val theme = remember(goal) { goal?.let { PhraseBank.goalPreview(it)?.first } } ?: return
+    Text(
+        text = "Picked for this goal: ${theme.emoji} ${theme.category}",
+        style = MaterialTheme.typography.bodySmall,
+        color = TextSecondary,
+        // In line with the goal's text, past its flag.
+        modifier = Modifier.padding(start = 24.dp, bottom = 8.dp)
+    )
+}
+
 /** Starting points for a goal; tapping one puts it in the field to finish. */
 private val GOAL_EXAMPLES = listOf("A trip to ", "Talking with ", "Work", "A show I watch", "Just for fun")
 
@@ -924,6 +962,7 @@ private val GOAL_EXAMPLES = listOf("A trip to ", "Talking with ", "Work", "A sho
 private fun GoalSheet(
     coast: Coast,
     nativeLanguage: String,
+    provider: TranslationProvider,
     isOnboarding: Boolean,
     onSave: (goal: String, region: String) -> Unit,
     onDismiss: () -> Unit
@@ -984,7 +1023,14 @@ private fun GoalSheet(
                 onValueChange = { region = it },
                 label = { Text("Where will you use it? (optional)") },
                 placeholder = { Text("e.g. Mexico, Brazil, Switzerland") },
-                supportingText = { Text("Translations use that place's words, forms and register.", color = TextSecondary) },
+                // The phone's own translator knows one form of each language.
+                supportingText = {
+                    Text(
+                        if (provider == TranslationProvider.OnDevice) "With an AI service, translations use that place's words and level of politeness."
+                        else "Translations use that place's words and level of politeness.",
+                        color = TextSecondary
+                    )
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -1096,6 +1142,8 @@ private fun NewCardForm(
     val mode = uiState.inputMode
     // The picked provider can't translate yet (no key, or no permission), and this mode needs it to.
     val needsSetUp = mode != InputMode.Manual && !uiState.engineReady
+    // The phone's own translator only translates. Said before anything is typed, not after.
+    val needsAi = mode == InputMode.WriteInTarget && uiState.translationProvider == TranslationProvider.OnDevice
     val awaitingPermission = uiState.awaitingPermission
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
         if (uiState.isSameLanguage) {
@@ -1114,8 +1162,14 @@ private fun NewCardForm(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text(
+        if (needsAi) NeedsAiPanel(
+            // Translate is only a way out where the phone can translate.
+            if (uiState.untranslatable == null) CORRECTING_NEEDS_AI else "Correcting needs an AI service such as Gemini. Set one up, or switch to Type both.",
+            onSetUp = onSetUpTranslation
+        ) else Text(
             text = when {
+                needsSetUp && uiState.untranslatable != null ->
+                    "This phone can't translate ${uiState.untranslatable} by itself. Set up an AI service such as Gemini, or switch to Type both."
                 needsSetUp && awaitingPermission != null ->
                     "Polyglot Forge needs your permission to send text to ${awaitingPermission.label} first, or switch to Type both."
                 needsSetUp -> "${uiState.translationProvider.label} isn't set up yet. Set it up first, or switch to Type both."
@@ -1126,7 +1180,7 @@ private fun NewCardForm(
             color = if (needsSetUp) CoralText else TextSecondary,
             style = MaterialTheme.typography.bodySmall
         )
-        if (needsSetUp) {
+        if (needsSetUp && !needsAi) {
             TextButton(onClick = onSetUpTranslation, contentPadding = PaddingValues(horizontal = 0.dp)) {
                 Text(setUpAction(awaitingPermission), style = MaterialTheme.typography.labelMedium, color = SunlitText)
             }
@@ -1136,7 +1190,7 @@ private fun NewCardForm(
             value = uiState.nativeSentence,
             onValueChange = onNativeSentenceChange,
             label = { Text(if (mode == InputMode.WriteInTarget) "Write it in ${selectedCoast.language}" else "What do you want to say?") },
-            placeholder = { Text(if (mode == InputMode.WriteInTarget) "e.g. Wo ist der Bahnhof?" else "e.g. Where is the train station?") },
+            placeholder = { Text(if (mode == InputMode.WriteInTarget) "Slips are fine, they get corrected" else "e.g. Where is the train station?") },
             // Only a hint: the user may want a second card, e.g. on another island.
             supportingText = uiState.duplicate?.let { duplicate ->
                 {
@@ -1241,7 +1295,7 @@ private fun NewCardForm(
                 .padding(top = 4.dp)
                 .heightIn(min = ButtonHeight)
                 .testTag("create_save_button"),
-            enabled = !uiState.isSaving && uiState.nativeSentence.isNotBlank() && !uiState.isSameLanguage
+            enabled = !uiState.isSaving && !needsAi && uiState.nativeSentence.isNotBlank() && !uiState.isSameLanguage
         ) {
             if (uiState.isSaving) {
                 // The button is disabled (dark) while saving, so the spinner needs a light color.
@@ -1667,6 +1721,7 @@ private fun ErrorCard(message: String, fallback: TranslationProvider?, onRetry: 
         CoastSecondaryButton(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)) {
             Text(if (fallback != null) "Try with ${fallback.label}" else "Try again")
         }
+        SettingsLink(message)
     }
 }
 

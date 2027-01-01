@@ -15,29 +15,51 @@ class StarterBundleTest {
     }
 
     @Test
-    fun everyLanguageIsOneACoastCanBeInAndHasEverySentence() {
+    fun everyLanguageACoastCanBeInHasARow() {
         val names = Languages.ALL.map { it.name }.toSet()
         StarterBundle.TRANSLATIONS.forEach { (language, sentences) ->
             assertTrue(language in names, "$language is not a coast language")
             assertEquals(StarterBundle.SENTENCES.size, sentences.size, language)
-            assertTrue(sentences.all { it.isNotBlank() }, language)
+            assertTrue(sentences.all { it == null || it.isNotBlank() }, language)
+            // A first session needs something to offer in every language, also where a sentence is left out.
+            assertTrue(sentences.count { it != null } >= StarterBundle.FIRST_SESSION, language)
         }
+        assertEquals(names, StarterBundle.TRANSLATIONS.keys)
     }
 
     @Test
     fun bothSidesComeFromTheTable() {
         val first = StarterBundle.firstSentences("German", "Spanish")
 
-        assertEquals(listOf("Hallo, wie geht's?", "Vielen Dank.", "Ja, bitte."), first.map { it.nativeText })
-        assertEquals(listOf("Hola, ¿qué tal?", "Muchas gracias.", "Sí, por favor."), first.map { it.targetText })
+        assertEquals(listOf("Hallo, wie geht's?", "Vielen Dank.", "Ja, bitte."), first.take(StarterBundle.FIRST_SESSION).map { it.nativeText })
+        assertEquals(listOf("Hola, ¿qué tal?", "Muchas gracias.", "Sí, por favor."), first.take(StarterBundle.FIRST_SESSION).map { it.targetText })
         assertTrue(first.all { it.category == StarterBundle.CATEGORY })
     }
 
     @Test
-    fun nothingWhereALanguageIsMissingOrBothAreTheSame() {
-        assertTrue(StarterBundle.firstSentences("English", "Portuguese").isEmpty())
-        assertTrue(StarterBundle.firstSentences("Albanian", "German").isEmpty())
+    fun nothingWhereALanguageIsUnknownOrBothAreTheSame() {
+        assertTrue(StarterBundle.firstSentences("English", "Klingon").isEmpty())
+        assertTrue(StarterBundle.firstSentences("Klingon", "German").isEmpty())
         assertTrue(StarterBundle.firstSentences("German", "German").isEmpty())
+    }
+
+    @Test
+    fun aSentenceALanguageCannotSayForEveryoneIsLeftOut() {
+        val sentences = StarterBundle.firstSentences("English", "Portuguese")
+
+        assertEquals(StarterBundle.SENTENCES.size - 1, sentences.size)
+        assertTrue(sentences.none { it.nativeText == "Thank you very much." })
+    }
+
+    @Test
+    fun theShippedExtrasComeAfterWhatIsPreparedForTheGoal() {
+        val shipped = StarterBundle.firstSentences("English", "German")
+            .mapIndexed { i, it -> SuggestedSentence(i, 1, it.nativeText, it.targetText, it.category, it.emoji) }
+        val forTheGoal = SuggestedSentence(99, 1, "Where is the gate?", "Wo ist das Gate?", "Airport")
+
+        val offered = StarterBundle.inOfferOrder(shipped + forTheGoal, "English", "German")
+
+        assertEquals(shipped.take(3) + forTheGoal + shipped.drop(3), offered)
     }
 
     @Test

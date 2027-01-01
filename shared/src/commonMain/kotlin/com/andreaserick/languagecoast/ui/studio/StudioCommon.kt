@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.andreaserick.languagecoast.ui.components.LocalReducedMotion
+import com.andreaserick.languagecoast.ui.components.SettingsLink
 import com.andreaserick.languagecoast.ui.theme.tabular
 import kotlinx.coroutines.delay
 import kotlin.time.TimeSource
@@ -216,5 +217,6 @@ fun StudioError(message: String, modifier: Modifier = Modifier, action: (@Compos
             Text(message, style = MaterialTheme.typography.bodyMedium, color = CoralText)
         }
         action?.invoke()
+        SettingsLink(message)
     }
 }
